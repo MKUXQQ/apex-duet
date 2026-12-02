@@ -1,0 +1,8 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "apexduet:item/maggie_field",
+    "model": {"type": "apexduet:maggie_field"}
+  },
+  "hand_animation_on_swap": false
+}

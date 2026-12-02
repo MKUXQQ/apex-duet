@@ -1,0 +1,8 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "apexduet:item/wrecking_ball",
+    "model": {"type": "apexduet:maggie_equipment", "ball": true}
+  },
+  "hand_animation_on_swap": false
+}

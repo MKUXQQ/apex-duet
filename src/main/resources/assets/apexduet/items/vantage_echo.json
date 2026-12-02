@@ -1,0 +1,8 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "apexduet:item/vantage_echo",
+    "model": {"type": "apexduet:vantage_echo"}
+  },
+  "hand_animation_on_swap": false
+}

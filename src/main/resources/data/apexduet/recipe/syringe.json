@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": ["minecraft:glass_bottle", "minecraft:iron_nugget", "minecraft:sweet_berries"],
+  "result": {"id": "apexduet:syringe", "count": 2}
+}

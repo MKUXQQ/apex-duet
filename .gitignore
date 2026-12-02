@@ -1,0 +1,13 @@
+.gradle/
+build/
+logs/
+run/
+*.log
+.idea/
+.vscode/
+*.iml
+Thumbs.db
+Desktop.ini
+__pycache__/
+*.py[cod]
+tools/install_qq.ps1

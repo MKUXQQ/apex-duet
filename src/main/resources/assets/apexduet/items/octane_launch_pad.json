@@ -1,0 +1,8 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "apexduet:item/octane_launch_pad",
+    "model": {"type": "apexduet:octane_pad"}
+  },
+  "hand_animation_on_swap": false
+}

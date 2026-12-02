@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "apexduet",
+  "version": "${version}",
+  "name": "Apex：英雄与传家宝",
+  "icon": "assets/apexduet/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.apexduet.Duet"],
+    "client": ["dev.apexduet.client.DuetClient"]
+  },
+  "mixins": ["apexduet.hero.mixins.json","apexduet.field.mixins.json",{"config":"apexduet.client.mixins.json","environment":"client"}],
+  "depends": {"minecraft":"26.3","java":">=25","fabricloader":">=0.20.1","fabric-api":"*"}
+}

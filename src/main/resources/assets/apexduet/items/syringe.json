@@ -1,0 +1,10 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "apexduet:item/syringe",
+    "model": {
+      "type": "apexduet:supply",
+      "kind": "syringe"
+    }
+  }
+}

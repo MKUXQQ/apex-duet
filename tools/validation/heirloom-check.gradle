@@ -1,0 +1,16 @@
+gradle.projectsEvaluated {
+    def p=gradle.rootProject
+    def cp=p.sourceSets.client.output+p.sourceSets.main.output+p.sourceSets.client.compileClasspath
+    def javac=p.tasks.register('compileHeirloomContinuityCheck',JavaCompile){
+        dependsOn p.tasks.named('clientClasses')
+        source new File(p.projectDir,'tools/validation/HeirloomContinuityCheck.java')
+        destinationDirectory.set(new File(p.buildDir,'heirloom-check'))
+        classpath=cp
+        javaCompiler.set(p.javaToolchains.compilerFor { languageVersion.set(JavaLanguageVersion.of(25)) })
+    }
+    p.tasks.register('heirloomContinuityCheck',JavaExec){
+        dependsOn javac
+        classpath=p.files(javac.flatMap {it.destinationDirectory})+cp
+        mainClass.set('dev.apexduet.client.HeirloomContinuityCheck')
+    }
+}

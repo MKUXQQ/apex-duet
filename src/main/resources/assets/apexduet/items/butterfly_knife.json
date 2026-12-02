@@ -1,0 +1,15 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      { "when": "gui", "model": { "type": "minecraft:model", "model": "apexduet:item/butterfly_knife_icon" } }
+    ],
+    "fallback": {
+      "type": "minecraft:special",
+      "base": "apexduet:item/butterfly_knife",
+      "model": { "type": "apexduet:butterfly_knife" }
+    }
+  },
+  "hand_animation_on_swap": false
+}

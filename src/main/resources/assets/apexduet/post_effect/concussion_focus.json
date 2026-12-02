@@ -1,0 +1,23 @@
+{
+  "targets": { "focus_swap": {} },
+  "passes": [
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "apexduet:post/concussion_focus",
+      "inputs": [{ "sampler_name": "In", "target": "minecraft:main", "bilinear": true }],
+      "uniforms": {
+        "FocusConfig": [{ "name": "Axis", "type": "vec2", "value": [1.0, 0.0] }]
+      },
+      "output": "focus_swap"
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "apexduet:post/concussion_focus",
+      "inputs": [{ "sampler_name": "In", "target": "focus_swap", "bilinear": true }],
+      "uniforms": {
+        "FocusConfig": [{ "name": "Axis", "type": "vec2", "value": [0.0, 1.0] }]
+      },
+      "output": "minecraft:main"
+    }
+  ]
+}

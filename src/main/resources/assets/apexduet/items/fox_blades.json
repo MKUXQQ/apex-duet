@@ -1,0 +1,22 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      {
+        "when": "gui",
+        "model": {"type":"minecraft:model","model":"apexduet:item/fox_blades_icon"}
+      },
+      {
+        "when": ["thirdperson_lefthand","firstperson_lefthand"],
+        "model": {"type":"minecraft:special","base":"apexduet:item/fox_blades","model":{"type":"apexduet:fox_blades","blade":"left"}}
+      },
+      {
+        "when": ["thirdperson_righthand","firstperson_righthand"],
+        "model": {"type":"minecraft:special","base":"apexduet:item/fox_blades","model":{"type":"apexduet:fox_blades","blade":"right"}}
+      }
+    ],
+    "fallback": {"type":"minecraft:special","base":"apexduet:item/fox_blades","model":{"type":"apexduet:fox_blades"}}
+  },
+  "hand_animation_on_swap": false
+}

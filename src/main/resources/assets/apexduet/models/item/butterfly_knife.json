@@ -1,0 +1,11 @@
+{
+  "textures": { "particle": "apexduet:item/butterfly_knife" },
+  "display": {
+    "ground": { "rotation": [0, 0, 24], "translation": [0, 3, 0], "scale": [0.72, 0.72, 0.72] },
+    "fixed": { "rotation": [0, 180, -40], "scale": [0.95, 0.95, 0.95] },
+    "thirdperson_righthand": { "rotation": [0, 90, 0], "translation": [0, 2, -2] },
+    "thirdperson_lefthand": { "rotation": [0, 90, 0], "translation": [0, 2, -2] },
+    "firstperson_righthand": { "rotation": [0, 45, 35], "translation": [0, 1, -2] },
+    "firstperson_lefthand": { "rotation": [0, 45, 35], "translation": [0, 1, -2] }
+  }
+}

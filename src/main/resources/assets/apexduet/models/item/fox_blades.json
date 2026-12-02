@@ -1,0 +1,9 @@
+{
+  "textures": {"particle":"apexduet:item/fox_blades_icon"},
+  "display": {
+    "ground":{"rotation":[0,0,-12],"translation":[0,2,0],"scale":[0.79,0.79,0.79]},
+    "fixed":{"rotation":[0,180,-18],"scale":[0.98,0.98,0.98]},
+    "thirdperson_righthand":{"rotation":[0,83,23],"translation":[0,1,0],"scale":[1.28,1.28,1.28]},
+    "thirdperson_lefthand":{"rotation":[0,83,23],"translation":[0,1,0],"scale":[1.28,1.28,1.28]}
+  }
+}

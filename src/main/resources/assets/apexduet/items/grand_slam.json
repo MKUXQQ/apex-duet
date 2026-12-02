@@ -1,0 +1,10 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "apexduet:item/grand_slam",
+    "model": {
+      "type": "apexduet:grand_slam"
+    }
+  },
+  "hand_animation_on_swap": false
+}

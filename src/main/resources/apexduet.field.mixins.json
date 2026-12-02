@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.apexduet.hero.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": ["FieldDisplayAccess", "FieldItemAccess", "FieldBlockAccess", "OctanePadHitAccess", "OctanePadDamage"],
+  "injectors": {"defaultRequire": 1}
+}

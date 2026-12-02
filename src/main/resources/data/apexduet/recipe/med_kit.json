@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": ["apexduet:syringe", "apexduet:syringe", "minecraft:white_wool", "minecraft:iron_ingot"],
+  "result": {"id": "apexduet:med_kit", "count": 1}
+}

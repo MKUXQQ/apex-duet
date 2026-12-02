@@ -1,0 +1,4 @@
+{
+  "textures": {"particle": "apexduet:item/surge_puck"},
+  "display": {"fixed": {"rotation": [0, 180, 0]}}
+}

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="titanium" x1="0" y1="0" x2=".8" y2="1">
+      <stop stop-color="#36383d"/>
+      <stop offset=".48" stop-color="#22252a"/>
+      <stop offset="1" stop-color="#121417"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2=".55" y2="1">
+      <stop stop-color="#717379"/>
+      <stop offset=".45" stop-color="#3c4148"/>
+      <stop offset="1" stop-color="#26292e"/>
+    </linearGradient>
+    <radialGradient id="light" cx=".39" cy=".18" r=".77">
+      <stop stop-color="#ddd1bc" stop-opacity=".13"/>
+      <stop offset="1" stop-color="#ddd1bc" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="porcelain" x1=".25" y1="0" x2=".78" y2="1">
+      <stop stop-color="#fffaf0"/>
+      <stop offset=".45" stop-color="#eee7da"/>
+      <stop offset=".76" stop-color="#ddd4c4"/>
+      <stop offset="1" stop-color="#f7f0e4"/>
+    </linearGradient>
+    <linearGradient id="bevel" x1=".15" y1="0" x2=".82" y2="1">
+      <stop stop-color="#d8d3c7"/>
+      <stop offset=".52" stop-color="#a9a89f"/>
+      <stop offset="1" stop-color="#797c7e"/>
+    </linearGradient>
+    <linearGradient id="ruby" x1="0" y1="0" x2=".75" y2="1">
+      <stop stop-color="#ec7061"/>
+      <stop offset=".45" stop-color="#b43f3d"/>
+      <stop offset="1" stop-color="#7b262c"/>
+    </linearGradient>
+    <pattern id="brush" width="1.9" height="1.9" patternUnits="userSpaceOnUse" patternTransform="rotate(-29)">
+      <path d="M0 .2h1.9" stroke="#fff" stroke-opacity=".045" stroke-width=".22"/>
+    </pattern>
+    <filter id="shadow" x="12" y="14" width="104" height="100" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="2" stdDeviation="1.8" flood-color="#090a0d" flood-opacity=".72"/>
+    </filter>
+    <path id="tile" d="M31 4h66c16 0 27 11 27 27v66c0 16-11 27-27 27H31C15 124 4 113 4 97V31C4 15 15 4 31 4Z"/>
+  </defs>
+
+  <use href="#tile" fill="url(#titanium)" stroke="url(#rim)" stroke-width="1.15"/>
+  <use href="#tile" fill="url(#light)"/>
+  <use href="#tile" fill="url(#brush)"/>
+  <path d="M5.5 41V31C5.5 16 16 5.5 31 5.5h32" fill="none" stroke="#fbf6eb" stroke-opacity=".09" stroke-width=".6"/>
+
+  <g filter="url(#shadow)">
+    <path d="M67 20 63.3 46.5 45.6 79.2 23 94 28.4 76.4Z" fill="url(#porcelain)"/>
+    <path d="M67 20 63.3 46.5 45.6 79.2 23 94 39.5 76.2 51 55.6Z" fill="url(#bevel)"/>
+    <path d="M67 20 51 55.6 39.5 76.2 23 94" fill="none" stroke="#fffaf1" stroke-opacity=".73" stroke-width=".53"/>
+
+    <path d="M71 32 100.1 76.6 105 94 82.4 79.5 65 59Z" fill="url(#bevel)"/>
+    <path d="M71 32 100.1 76.6 105 94 90.6 77.5 77.1 53.9Z" fill="url(#porcelain)"/>
+    <path d="M71 32 77.1 53.9 90.6 77.5 105 94" fill="none" stroke="#fffaf1" stroke-opacity=".68" stroke-width=".53"/>
+
+    <path d="M64 80.8 73.2 92.7 64 99.6 54.8 92.7Z" fill="url(#ruby)"/>
+    <path d="M64 80.8v18.8l-9.2-6.9Z" fill="#ed7464" fill-opacity=".18"/>
+  </g>
+</svg>

@@ -1,0 +1,11 @@
+{
+  "textures":{"particle":"apexduet:item/finish"},
+  "gui_light":"front",
+  "display":{
+    "gui":{"rotation":[8,12,-35],"scale":[0.79,0.79,0.79]},
+    "ground":{"translation":[0,2,0],"scale":[0.45,0.45,0.45]},
+    "fixed":{"rotation":[0,180,-35],"scale":[0.75,0.75,0.75]},
+    "thirdperson_righthand":{"rotation":[0,82,28],"translation":[0,3,1],"scale":[0.96,0.96,0.96]},
+    "thirdperson_lefthand":{"rotation":[0,82,28],"translation":[0,3,1],"scale":[0.96,0.96,0.96]}
+  }
+}

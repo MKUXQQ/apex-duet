@@ -1,0 +1,8 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "apexduet:item/riot_drill",
+    "model": {"type": "apexduet:maggie_equipment", "ball": false}
+  },
+  "hand_animation_on_swap": false
+}

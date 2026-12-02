@@ -1,0 +1,30 @@
+gradle.projectsEvaluated {
+    def p=gradle.rootProject
+    def dest=new File(p.buildDir,'octane-check')
+    def compile=p.tasks.register('compileOctaneOfflineCheck',JavaCompile){
+        dependsOn p.tasks.named('classes')
+        source new File(p.projectDir,'tools/validation/OctaneStateCheck.java')
+        destinationDirectory.set(dest)
+        classpath=(p.sourceSets.main.output+p.sourceSets.main.compileClasspath)
+        javaCompiler.set(p.javaToolchains.compilerFor { languageVersion.set(JavaLanguageVersion.of(25)) })
+    }
+    p.tasks.register('octaneOfflineCheck',JavaExec) {
+        dependsOn compile
+        classpath=p.files(dest)+(p.sourceSets.main.output+p.sourceSets.main.compileClasspath)
+        mainClass.set('dev.apexduet.hero.OctaneStateCheck')
+    }
+    def hudCheck = p.tasks.register('compileStimHudCheck', JavaCompile) {
+        dependsOn p.tasks.named('clientClasses')
+        source new File(p.projectDir, 'tools/validation/StimHudCheck.java')
+        destinationDirectory.set(new File(p.buildDir, 'stim-hud-check'))
+        classpath = p.sourceSets.client.output + p.sourceSets.main.output + p.sourceSets.client.compileClasspath
+        javaCompiler.set(p.javaToolchains.compilerFor { languageVersion.set(JavaLanguageVersion.of(25)) })
+    }
+    p.tasks.register('stimHudOfflineCheck', JavaExec) {
+        dependsOn hudCheck
+        classpath = p.files(hudCheck.flatMap { it.destinationDirectory }) + p.sourceSets.client.output +
+                p.sourceSets.main.output + p.sourceSets.client.compileClasspath
+        mainClass.set('dev.apexduet.client.StimHudCheck')
+        args new File(p.buildDir, 'stim-strength.csv').absolutePath
+    }
+}

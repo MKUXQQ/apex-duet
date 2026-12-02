@@ -1,0 +1,7 @@
+{
+  "textures": {"particle": "apexduet:item/octane_launch_pad"},
+  "gui_light": "front",
+  "display": {
+    "fixed": {"rotation": [0, 180, 0]}
+  }
+}

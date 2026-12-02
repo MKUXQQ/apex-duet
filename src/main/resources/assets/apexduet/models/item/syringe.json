@@ -1,0 +1,117 @@
+{
+  "textures": {
+    "particle": "apexduet:item/supply_atlas"
+  },
+  "gui_light": "side",
+  "display": {
+    "gui": {
+      "rotation": [
+        15,
+        -26,
+        -20
+      ],
+      "scale": [
+        1.28,
+        1.28,
+        1.28
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        12
+      ],
+      "translation": [
+        0,
+        3,
+        0
+      ],
+      "scale": [
+        0.72,
+        0.72,
+        0.72
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        4,
+        180,
+        0
+      ],
+      "scale": [
+        1.07,
+        1.07,
+        1.07
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        -10,
+        12,
+        -26
+      ],
+      "translation": [
+        0,
+        0.3,
+        1.3
+      ],
+      "scale": [
+        0.88,
+        0.88,
+        0.88
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        -60,
+        10,
+        12
+      ],
+      "translation": [
+        0,
+        2.6,
+        1
+      ],
+      "scale": [
+        0.88,
+        0.88,
+        0.88
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        -10,
+        -12,
+        26
+      ],
+      "translation": [
+        0,
+        0.3,
+        1.3
+      ],
+      "scale": [
+        0.88,
+        0.88,
+        0.88
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        -60,
+        -10,
+        -12
+      ],
+      "translation": [
+        0,
+        2.6,
+        1
+      ],
+      "scale": [
+        0.88,
+        0.88,
+        0.88
+      ]
+    }
+  }
+}

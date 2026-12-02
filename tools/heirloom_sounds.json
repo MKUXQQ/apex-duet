@@ -1,0 +1,342 @@
+{
+  "heirloom.bat_draw_0": {
+    "sounds": [
+      "apexduet:heirloom/bat_draw_0"
+    ]
+  },
+  "heirloom.bat_draw_1": {
+    "sounds": [
+      "apexduet:heirloom/bat_draw_1"
+    ]
+  },
+  "heirloom.bat_draw_2": {
+    "sounds": [
+      "apexduet:heirloom/bat_draw_2"
+    ]
+  },
+  "heirloom.bat_draw_3": {
+    "sounds": [
+      "apexduet:heirloom/bat_draw_3"
+    ]
+  },
+  "heirloom.bat_draw_4": {
+    "sounds": [
+      "apexduet:heirloom/bat_draw_4"
+    ]
+  },
+  "heirloom.bat_draw_5": {
+    "sounds": [
+      "apexduet:heirloom/bat_draw_5"
+    ]
+  },
+  "heirloom.bat_draw_6": {
+    "sounds": [
+      "apexduet:heirloom/bat_draw_6"
+    ]
+  },
+  "heirloom.bat_draw_7": {
+    "sounds": [
+      "apexduet:heirloom/bat_draw_7"
+    ]
+  },
+  "heirloom.bat_draw_8": {
+    "sounds": [
+      "apexduet:heirloom/bat_draw_8"
+    ]
+  },
+  "heirloom.bat_draw_9": {
+    "sounds": [
+      "apexduet:heirloom/bat_draw_9"
+    ]
+  },
+  "heirloom.bat_draw_10": {
+    "sounds": [
+      "apexduet:heirloom/bat_draw_10"
+    ]
+  },
+  "heirloom.bat_attack_0": {
+    "sounds": [
+      "apexduet:heirloom/bat_attack_0"
+    ]
+  },
+  "heirloom.bat_attack_1": {
+    "sounds": [
+      "apexduet:heirloom/bat_attack_1"
+    ]
+  },
+  "heirloom.bat_attack_2": {
+    "sounds": [
+      "apexduet:heirloom/bat_attack_2"
+    ]
+  },
+  "heirloom.bat_attack_3": {
+    "sounds": [
+      "apexduet:heirloom/bat_attack_3"
+    ]
+  },
+  "heirloom.bat_attack_4": {
+    "sounds": [
+      "apexduet:heirloom/bat_attack_4"
+    ]
+  },
+  "heirloom.bat_attack_5": {
+    "sounds": [
+      "apexduet:heirloom/bat_attack_5"
+    ]
+  },
+  "heirloom.bat_attack_6": {
+    "sounds": [
+      "apexduet:heirloom/bat_attack_6"
+    ]
+  },
+  "heirloom.bat_attack_7": {
+    "sounds": [
+      "apexduet:heirloom/bat_attack_7"
+    ]
+  },
+  "heirloom.bat_attack_8": {
+    "sounds": [
+      "apexduet:heirloom/bat_attack_8"
+    ]
+  },
+  "heirloom.bat_attack_9": {
+    "sounds": [
+      "apexduet:heirloom/bat_attack_9"
+    ]
+  },
+  "heirloom.bat_attack_10": {
+    "sounds": [
+      "apexduet:heirloom/bat_attack_10"
+    ]
+  },
+  "heirloom.bat_attack_11": {
+    "sounds": [
+      "apexduet:heirloom/bat_attack_11"
+    ]
+  },
+  "heirloom.bat_look": {
+    "sounds": [
+      "apexduet:heirloom/bat_look"
+    ]
+  },
+  "heirloom.bat_can": {
+    "sounds": [
+      "apexduet:heirloom/bat_can"
+    ]
+  },
+  "heirloom.bat_flyer": {
+    "sounds": [
+      "apexduet:heirloom/bat_flyer"
+    ]
+  },
+  "heirloom.bat_refuel": {
+    "sounds": [
+      "apexduet:heirloom/bat_refuel"
+    ]
+  },
+  "heirloom.bat_cards": {
+    "sounds": [
+      "apexduet:heirloom/bat_cards"
+    ]
+  },
+  "heirloom.blade_draw_0": {
+    "sounds": [
+      "apexduet:heirloom/blade_draw_0"
+    ]
+  },
+  "heirloom.blade_draw_1": {
+    "sounds": [
+      "apexduet:heirloom/blade_draw_1"
+    ]
+  },
+  "heirloom.blade_draw_2": {
+    "sounds": [
+      "apexduet:heirloom/blade_draw_2"
+    ]
+  },
+  "heirloom.blade_draw_3": {
+    "sounds": [
+      "apexduet:heirloom/blade_draw_3"
+    ]
+  },
+  "heirloom.blade_draw_4": {
+    "sounds": [
+      "apexduet:heirloom/blade_draw_4"
+    ]
+  },
+  "heirloom.blade_draw_5": {
+    "sounds": [
+      "apexduet:heirloom/blade_draw_5"
+    ]
+  },
+  "heirloom.blade_draw_6": {
+    "sounds": [
+      "apexduet:heirloom/blade_draw_6"
+    ]
+  },
+  "heirloom.blade_draw_7": {
+    "sounds": [
+      "apexduet:heirloom/blade_draw_7"
+    ]
+  },
+  "heirloom.blade_draw_8": {
+    "sounds": [
+      "apexduet:heirloom/blade_draw_8"
+    ]
+  },
+  "heirloom.blade_attack_0": {
+    "sounds": [
+      "apexduet:heirloom/blade_attack_0"
+    ]
+  },
+  "heirloom.blade_attack_1": {
+    "sounds": [
+      "apexduet:heirloom/blade_attack_1"
+    ]
+  },
+  "heirloom.blade_attack_2": {
+    "sounds": [
+      "apexduet:heirloom/blade_attack_2"
+    ]
+  },
+  "heirloom.blade_attack_3": {
+    "sounds": [
+      "apexduet:heirloom/blade_attack_3"
+    ]
+  },
+  "heirloom.blade_attack_4": {
+    "sounds": [
+      "apexduet:heirloom/blade_attack_4"
+    ]
+  },
+  "heirloom.blade_attack_5": {
+    "sounds": [
+      "apexduet:heirloom/blade_attack_5"
+    ]
+  },
+  "heirloom.blade_attack_6": {
+    "sounds": [
+      "apexduet:heirloom/blade_attack_6"
+    ]
+  },
+  "heirloom.blade_attack_7": {
+    "sounds": [
+      "apexduet:heirloom/blade_attack_7"
+    ]
+  },
+  "heirloom.blade_attack_8": {
+    "sounds": [
+      "apexduet:heirloom/blade_attack_8"
+    ]
+  },
+  "heirloom.blade_attack_9": {
+    "sounds": [
+      "apexduet:heirloom/blade_attack_9"
+    ]
+  },
+  "heirloom.blade_look": {
+    "sounds": [
+      "apexduet:heirloom/blade_look"
+    ]
+  },
+  "heirloom.blade_trial": {
+    "sounds": [
+      "apexduet:heirloom/blade_trial"
+    ]
+  },
+  "heirloom.blade_toast": {
+    "sounds": [
+      "apexduet:heirloom/blade_toast"
+    ]
+  },
+  "heirloom.blade_food": {
+    "sounds": [
+      "apexduet:heirloom/blade_food"
+    ]
+  },
+  "heirloom.blade_cross_pass": {
+    "sounds": [
+      "apexduet:heirloom/blade_cross_pass"
+    ]
+  },
+  "heirloom.blade_high_catch": {
+    "sounds": [
+      "apexduet:heirloom/blade_high_catch"
+    ]
+  },
+  "heirloom.blade_low_spin": {
+    "sounds": [
+      "apexduet:heirloom/blade_low_spin"
+    ]
+  },
+  "heirloom.blade_run_spin": {
+    "sounds": [
+      "apexduet:heirloom/blade_run_spin"
+    ]
+  },
+  "heirloom.blade_palm_spin": {
+    "sounds": [
+      "apexduet:heirloom/blade_palm_spin"
+    ]
+  },
+  "heirloom.bat_stand_run": {
+    "sounds": [
+      "apexduet:heirloom/bat_stand_run"
+    ]
+  },
+  "heirloom.blade_stand_run": {
+    "sounds": [
+      "apexduet:heirloom/blade_stand_run"
+    ]
+  },
+  "heirloom.bat_stand_low": {
+    "sounds": [
+      "apexduet:heirloom/bat_stand_low"
+    ]
+  },
+  "heirloom.blade_stand_low": {
+    "sounds": [
+      "apexduet:heirloom/blade_stand_low"
+    ]
+  },
+  "heirloom.bat_low_run": {
+    "sounds": [
+      "apexduet:heirloom/bat_low_run"
+    ]
+  },
+  "heirloom.blade_low_run": {
+    "sounds": [
+      "apexduet:heirloom/blade_low_run"
+    ]
+  },
+  "heirloom.bat_low_stand": {
+    "sounds": [
+      "apexduet:heirloom/bat_low_stand"
+    ]
+  },
+  "heirloom.blade_low_stand": {
+    "sounds": [
+      "apexduet:heirloom/blade_low_stand"
+    ]
+  },
+  "heirloom.bat_run_low": {
+    "sounds": [
+      "apexduet:heirloom/bat_run_low"
+    ]
+  },
+  "heirloom.blade_run_low": {
+    "sounds": [
+      "apexduet:heirloom/blade_run_low"
+    ]
+  },
+  "heirloom.bat_run_stand": {
+    "sounds": [
+      "apexduet:heirloom/bat_run_stand"
+    ]
+  },
+  "heirloom.blade_run_stand": {
+    "sounds": [
+      "apexduet:heirloom/blade_run_stand"
+    ]
+  }
+}

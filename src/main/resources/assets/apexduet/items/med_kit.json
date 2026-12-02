@@ -1,0 +1,10 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "apexduet:item/med_kit",
+    "model": {
+      "type": "apexduet:supply",
+      "kind": "med_kit"
+    }
+  }
+}
