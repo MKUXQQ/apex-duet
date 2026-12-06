@@ -2,7 +2,7 @@ plugins {
     id 'net.fabricmc.fabric-loom' version '1.19.3'
 }
 group = 'dev.apexduet'
-version = '2.19.1+26.3'
+version = '2.33.0+26.3'
 base { archivesName = 'apex-duet-fabric' }
 repositories { mavenCentral() }
 loom {
@@ -23,5 +23,6 @@ java { toolchain.languageVersion = JavaLanguageVersion.of(25) }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 processResources {
     inputs.property 'version', project.version
+    exclude 'assets/apexduet/textures/item/fox_blades_fx.png', 'assets/apexduet/textures/item/fox_blades_fx.png.mcmeta'
     filesMatching('fabric.mod.json') { expand version: project.version }
 }

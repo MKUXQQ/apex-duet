@@ -1,5 +1,5 @@
 {
-  "textures":{"particle":"apexduet:item/finish"},
+  "textures":{"particle":"apexduet:item/twin_blades"},
   "gui_light":"front",
   "display":{
     "gui":{"rotation":[8,12,-35],"scale":[0.79,0.79,0.79]},

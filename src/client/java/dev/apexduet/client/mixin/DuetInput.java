@@ -25,7 +25,9 @@ abstract class DuetInput {
     }
     @Inject(method="startAttack",at=@At(value="INVOKE",target="Lnet/minecraft/client/player/LocalPlayer;swing(Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/item/component/SwingAnimation;Z)Z"),require=1,allow=1)
     private void foxLightAttack(CallbackInfoReturnable<Boolean> cir){
-        FoxBladeHands.light((Minecraft)(Object)this);
+        var mc=(Minecraft)(Object)this;
+        FoxBladeHands.light(mc);
+        dev.apexduet.client.DorsalDaggerHands.light(mc);
     }
     @Inject(method="continueAttack",at=@At("HEAD"),cancellable=true)
     private void vantageBlockMining(boolean held,CallbackInfo ci) {

@@ -42,10 +42,12 @@ public final class HeroNetwork {
         PayloadTypeRegistry.serverboundPlay().register(DrillAim.TYPE,DrillAim.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(VantageAim.TYPE,VantageAim.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Signal.TYPE,Signal.CODEC);
+        FoxCombatEffects.init();
         net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DEATH.register((victim,damage)->{
             if(damage.getDirectEntity() instanceof ServerPlayer killer && killer.getMainHandItem().is(Duet.BLADES)
                     && damage.is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK))
                 tell(killer,DUET_KILL,0);
+            FoxCombatEffects.killed(victim,damage);
         });
         PayloadTypeRegistry.clientboundPlay().register(HudConfigMessage.TYPE,HudConfigMessage.STREAM);
         ServerPlayNetworking.registerGlobalReceiver(Action.TYPE,(packet,ctx)->Heroes.input(ctx.player(),packet.code()));

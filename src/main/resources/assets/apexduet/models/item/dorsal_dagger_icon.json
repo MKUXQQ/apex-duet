@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "apexduet:item/dorsal_dagger_icon"
+  }
+}

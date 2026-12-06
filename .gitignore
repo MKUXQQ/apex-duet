@@ -11,3 +11,5 @@ Desktop.ini
 __pycache__/
 *.py[cod]
 tools/install_qq.ps1
+_work/
+rsx_cache_db.bin

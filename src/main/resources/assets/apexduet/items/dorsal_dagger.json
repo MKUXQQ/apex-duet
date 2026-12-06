@@ -1,0 +1,23 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      {
+        "when": "gui",
+        "model": {
+          "type": "minecraft:model",
+          "model": "apexduet:item/dorsal_dagger_icon"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:special",
+      "base": "apexduet:item/dorsal_dagger",
+      "model": {
+        "type": "apexduet:dorsal_dagger"
+      }
+    }
+  },
+  "hand_animation_on_swap": false
+}

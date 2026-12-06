@@ -9,6 +9,11 @@ public record ArmFrame(float x,float y,float z,float xx,float xy,float xz,
                 y+xy*px+yy*py+zy*pz,z+xz*px+yz*py+zz*pz);
     }
 
+    public org.joml.Quaternionf rotation() {
+        return new org.joml.Quaternionf().setFromNormalized(new org.joml.Matrix3f(
+                xx,xy,xz,yx,yy,yz,zx,zy,zz));
+    }
+
     public static ArmFrame at(Pose wrist, boolean right, boolean mirror) {
         float side=(right!=mirror)?1:-1;
         float x=(mirror?-wrist.x():wrist.x())+side*.024f, y=wrist.y()-.019f, z=wrist.z()+.014f;
@@ -24,5 +29,18 @@ public record ArmFrame(float x,float y,float z,float xx,float xy,float xz,
         float c=(float)Math.cos(twist),s=(float)Math.sin(twist);
         return new ArmFrame(x,y,z,xx*c-zx*s,xy*c-zy*s,xz*c-zz*s,yx,yy,yz,
                 zx*c+xx*s,zy*c+xy*s,zz*c+xz*s);
+    }
+
+    /** Builds the vanilla arm basis at the wrist and applies the animated wrist rotation to it. */
+    public static ArmFrame atAnimated(Pose wrist, boolean right, boolean mirror) {
+        Pose positionOnly = new Pose(wrist.x(), wrist.y(), wrist.z(), 0, 0, 0);
+        ArmFrame base = at(positionOnly, right, mirror);
+        org.joml.Quaternionf rotation = base.rotation().mul(wrist.rotation());
+        org.joml.Vector3f xAxis = rotation.transform(new org.joml.Vector3f(1, 0, 0));
+        org.joml.Vector3f yAxis = rotation.transform(new org.joml.Vector3f(0, 1, 0));
+        org.joml.Vector3f zAxis = rotation.transform(new org.joml.Vector3f(0, 0, 1));
+        return new ArmFrame(base.x(), base.y(), base.z(),
+                xAxis.x, xAxis.y, xAxis.z, yAxis.x, yAxis.y, yAxis.z,
+                zAxis.x, zAxis.y, zAxis.z);
     }
 }

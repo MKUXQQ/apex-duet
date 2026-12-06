@@ -3,6 +3,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import dev.apexduet.Duet;
 import dev.apexduet.client.FirstPerson;
 import dev.apexduet.client.FoxBladeHands;
+import dev.apexduet.client.DorsalDaggerHands;
 import dev.apexduet.client.GrandSlamHands;
 import dev.apexduet.client.MaggieCastHands;
 import dev.apexduet.client.OctaneHands;
@@ -34,6 +35,11 @@ abstract class DuetHands {
         if(hand!=InteractionHand.MAIN_HAND || player.avatarRenderState==null || hands.isScoping)return;
         var actual=Minecraft.getInstance().player;
         if(actual==null)return;
+        if(DorsalDaggerHands.ownsView(actual)){
+            if(DorsalDaggerHands.draw(player,poses,collector,light,partial,
+                    actual.getOffhandItem().isEmpty()&&!OctaneHands.replacesOffhand(partial)))ci.cancel();
+            return;
+        }
         if(FoxBladeHands.sheathing(actual)||actual.getMainHandItem().is(Duet.FOX_BLADES)){
             if(FoxBladeHands.draw(player,poses,collector,light,partial,
                     actual.getOffhandItem().isEmpty()&&!OctaneHands.replacesOffhand(partial)))ci.cancel();
@@ -61,7 +67,8 @@ abstract class DuetHands {
         if(hand==InteractionHand.OFF_HAND && OctaneHands.replacesOffhand(partial)){ci.cancel();return;}
         if(hand==InteractionHand.OFF_HAND && actual!=null && stack.isEmpty() && actual.getOffhandItem().isEmpty()
                 && player.avatarRenderState!=null && !hands.isScoping && hands.handRenderSelection!=null
-                && hands.handRenderSelection.renderMainHand && FoxBladeHands.ownsView(actual)){
+                && hands.handRenderSelection.renderMainHand
+                && (FoxBladeHands.ownsView(actual)||DorsalDaggerHands.ownsView(actual))){
             ci.cancel(); return;
         }
         if(hand==InteractionHand.OFF_HAND && actual!=null && actual.getMainHandItem().is(Duet.GRAND_SLAM)

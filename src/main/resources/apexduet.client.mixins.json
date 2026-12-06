@@ -2,6 +2,6 @@
   "required": true,
   "package": "dev.apexduet.client.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["DuetInput", "HudChoiceMouse", "HudChoiceKeyboard", "DuetHands", "DuetModels", "DuetThirdPerson", "SupplyArmPose", "SupplyHeldLayer", "SupplyAvatarState", "MaggieMarkGlow", "MaggieMarkColor", "MaggieConcussionPass", "VantageFov"],
+  "client": ["DuetInput", "HudChoiceMouse", "HudChoiceKeyboard", "DuetHands", "DuetModels", "DuetThirdPerson", "SupplyArmPose", "SupplyHeldLayer", "SupplyAvatarState", "MaggieMarkGlow", "MaggieMarkColor", "MaggieConcussionPass", "VantageFov", "RenderTypeInvoker"],
   "injectors": {"defaultRequire": 1}
 }

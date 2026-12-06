@@ -1,0 +1,150 @@
+#version 330
+#extension GL_ARB_separate_shader_objects : require
+
+#include <minecraft:globals.glsl>
+
+#ifndef FOX_INSPECT_END
+#define FOX_INSPECT_END (127.0 / 30.0)
+#endif
+
+uniform sampler2D Sampler0;
+layout(location = 0) in vec2 effectUv;
+layout(location = 1) in vec4 effectColor;
+layout(location = 2) noperspective in vec2 effectScreen;
+layout(location = 0) out vec4 fragColor;
+
+vec2 frameUv(vec2 uv, float frame, float frames, float side) {
+    float halfTexel = 0.5 / side;
+    return vec2(mix(halfTexel, 1.0 - halfTexel, clamp(uv.x, 0.0, 1.0)),
+        (frame + mix(halfTexel, 1.0 - halfTexel, clamp(uv.y, 0.0, 1.0))) / frames);
+}
+
+vec4 atlasSample(vec2 uv, float position, bool looping) {
+    vec2 dimensions = vec2(textureSize(Sampler0, 0));
+    float side = dimensions.x;
+    float frames = max(1.0, floor(dimensions.y / side));
+    position = looping ? mod(position, frames) : clamp(position, 0.0, frames - 1.0);
+    float first = floor(position);
+    float next = looping ? mod(first + 1.0, frames) : min(first + 1.0, frames - 1.0);
+    float fraction = fract(position);
+    vec2 movement = vec2(0.0);
+#ifdef FOX_FACE
+    // Follow the painted travelling front before blending; dissolving two stationary fronts ghosts.
+    float centerA = 1.13 - 1.29 * smoothstep(.025, .88, first / max(1.0, frames - 1.0));
+    float centerB = 1.13 - 1.29 * smoothstep(.025, .88, next / max(1.0, frames - 1.0));
+    movement.y = centerB - centerA;
+#elif defined(FOX_INK)
+    movement.y = 1.32 / frames;
+#endif
+    vec4 a = textureLod(Sampler0, frameUv(uv - movement * fraction, first, frames, side), 0.0);
+    vec4 b = textureLod(Sampler0, frameUv(uv + movement * (1.0 - fraction), next, frames, side), 0.0);
+    // Interpolate coverage rather than transparent RGB to retain thin flame tips.
+    vec4 result = mix(vec4(a.rgb * a.a, a.a), vec4(b.rgb * b.a, b.a), fraction);
+    result.rgb /= max(result.a, .0001);
+    return result;
+}
+
+vec4 flowSample(vec2 uv, float seconds, float rate) {
+    return atlasSample(uv, seconds * rate, true);
+}
+
+float bladeLight(float along, float time) {
+    float darkFront = mix(-.10, 1.10, clamp((time - .77) / .73, 0.0, 1.0));
+    float dark = 1.0 - smoothstep(darkFront - .10, darkFront + .10, along);
+    dark *= smoothstep(.74, .82, time);
+    float lightFront = mix(1.12, -.12, clamp((time - 1.79) / .50, 0.0, 1.0));
+    float relight = smoothstep(lightFront - .12, lightFront + .12, along)
+                  * smoothstep(1.75, 1.83, time);
+    return mix(1.0 - dark, 1.0, relight);
+}
+
+void main() {
+    vec2 uv = clamp(effectUv, 0.0, 1.0);
+    float phase = (1.0 - effectColor.g) * 6.4;
+    float packedClock = effectColor.r * 65280.0 + effectColor.b * 255.0;
+    bool localClock = packedClock < 65534.5;
+    bool equipping = localClock && packedClock >= 49152.0;
+    bool inspecting = localClock && !equipping;
+    float worldClock = GameTime * 1200.0;
+    float actionClock = packedClock / 8192.0 - (equipping ? 6.0 : 0.0);
+    float transition = inspecting ? smoothstep(0.0, .12, actionClock)
+        * (1.0 - smoothstep(FOX_INSPECT_END - .18, FOX_INSPECT_END, actionClock)) : 0.0;
+    float clock = worldClock + phase;
+    // Idle never replays the inspect extinguish/relight sequence.
+    float illumination = mix(1.0, bladeLight(uv.y, actionClock), transition);
+#ifdef FOX_COMBAT
+    illumination = 1.0;
+#endif
+    float border = smoothstep(0.0, .02, uv.x) * (1.0 - smoothstep(.98, 1.0, uv.x))
+                 * smoothstep(0.0, .018, uv.y) * (1.0 - smoothstep(.982, 1.0, uv.y));
+    vec3 color;
+    float alpha;
+#ifdef FOX_INK
+    // The atlas owns the silhouette; procedural warping would erase its sharp silk tips.
+    vec4 flame = flowSample(uv, clock, 20.0);
+    color = mix(vec3(.008, .006, .012), flame.rgb, .60);
+    alpha = flame.a * (.88 + .10 * (1.0 - illumination));
+#elif defined(FOX_FACE)
+    // A single tip-to-hilt pass. The atlas first/last frame stays empty; never wrap it.
+    float faceFrame = 6.0 + 15.0 * (actionClock - 1.79) / .50;
+    vec4 face = atlasSample(uv, faceFrame, false);
+    float darkness = (1.0 - illumination) * .90;
+    float lightFront = 1.0 - clamp((actionClock - 1.79) / .50, 0.0, 1.0);
+    float flash = exp(-pow((uv.y - lightFront) / .14, 2.0))
+                * smoothstep(1.75, 1.83, actionClock) * (1.0 - smoothstep(2.29, 2.48, actionClock));
+    // Keep the painted translucent shoulder translucent instead of thresholding it into a sticker.
+    float sheen = face.a * transition;
+    alpha = sheen + darkness * (1.0 - sheen);
+    vec3 reflected = min(face.rgb * (1.05 + .15 * flash), vec3(1.0));
+    color = (reflected * sheen + vec3(.012, .010, .018) * darkness * (1.0 - sheen))
+            / max(alpha, .0001);
+#elif defined(FOX_SHEEN)
+    // Narrow travelling reflections leave the dark metal and its inlaid pattern readable.
+    float bend = .06 * sin(uv.y * 7.0 - clock * .8);
+    float edgeFilm = exp(-pow((uv.x - (.08 + bend)) / .24, 2.0));
+    float flow = pow(.5 + .5 * sin(uv.y * 7.2 - clock * 2.2 + uv.x * 2.4), 3.0);
+    float vein = exp(-pow((uv.x - (.21 + .085 * sin(uv.y * 6.1 - clock))) / .032, 2.0));
+    float shoulder = exp(-pow((uv.x - (.36 + bend)) / .23, 2.0));
+    alpha = (edgeFilm * (.28 + .24 * flow) + .12 * vein + .055 * shoulder) * illumination;
+    color = mix(vec3(.45, .12, .58), vec3(.96, .52, .77), flow * .78 + vein * .15);
+#elif defined(FOX_PLUME)
+    float plumeAge = clamp((actionClock - .90) / 2.27, 0.0, 1.0);
+    vec4 flame = atlasSample(uv, plumeAge * 31.0, false);
+    float front = 1.0 - clamp((actionClock - 1.79) / .50, 0.0, 1.0);
+    float passage = exp(-pow((uv.y - front) / .19, 2.0))
+        * smoothstep(1.75, 1.93, actionClock) * (1.0 - smoothstep(2.35, 2.60, actionClock));
+    float relitWake = smoothstep(front - .12, front + .12, uv.y)
+        * smoothstep(1.79, 2.01, actionClock);
+    // After ignition the coloured wake fades through coverage, instead of abruptly turning black again.
+    color = mix(vec3(.012, .008, .019), flame.rgb, .10 + .90 * max(passage, relitWake * .62));
+    alpha = flame.a * transition * (inspecting ? 1.0 : 0.0);
+#elif defined(FOX_EDGE)
+    // Preserve the atlas falloff. Compressing U turned the entire strip into a bright flat card.
+#ifdef FOX_COMBAT
+    vec4 edge = flowSample(vec2(.5 + (uv.x - .5) * .12, uv.y), clock, 20.0);
+#else
+    vec4 edge = flowSample(vec2(.5 + (uv.x - .5) * .48, uv.y), clock, 20.0);
+#endif
+    color = edge.rgb * (.72 + .28 * illumination);
+    alpha = edge.a * (.18 + .82 * illumination);
+#ifdef FOX_COMBAT
+    color *= 1.25;
+    alpha = smoothstep(.02, .34, edge.a);
+#endif
+#elif defined(FOX_SWING)
+    vec4 slash = flowSample(uv, clock, 20.0);
+    color = slash.rgb;
+    alpha = slash.a * (1.0 - smoothstep(.84, 1.0, uv.x));
+#else
+    vec4 texel = flowSample(uv, clock, 20.0);
+    color = texel.rgb;
+    alpha = texel.a;
+#endif
+    alpha *= effectColor.a * border;
+#ifdef FOX_SWING
+    float safeZone = length(effectScreen / vec2(.11, .16));
+    alpha *= .24 + .76 * smoothstep(.45, 1.0, safeZone);
+#endif
+    if (alpha < .002) discard;
+    fragColor = vec4(color, min(alpha, .985));
+}

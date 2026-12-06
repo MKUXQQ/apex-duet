@@ -86,6 +86,7 @@ public final class Heroes {
                 if (shieldLoss>0 || s.evolving()) set(victim,s.shield(s.shield()-shieldLoss,false));
             }
         }
+        FoxCombatEffects.acceptedHit(target,source,shieldLoss+Math.min(left,target.getHealth()+target.getAbsorptionAmount()));
         var p=attacker(source);
         if (p!=null && p!=target && !target.isSpectator() && !p.isSpectator() && state(p).active()) {
             if (state(p).maggie() && MaggieField.canDamage(p,target)) HeroNetwork.tell(p,HeroNetwork.MARK,target.getId());

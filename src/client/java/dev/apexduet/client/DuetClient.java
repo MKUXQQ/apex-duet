@@ -16,6 +16,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 
 public final class DuetClient implements ClientModInitializer {
     public static KeyMapping inspect;
+    private static KeyMapping dorsalSpin;
     private static final Random RANDOM=new Random();
     private static LocalPlayer killer;
     private static int killUntil, previousStand=-1,previousCrouch=-1;
@@ -37,33 +38,46 @@ public final class DuetClient implements ClientModInitializer {
         return clip==Motion.Clip.GRAND_SLAM_INSPECT;
     }
     @Override public void onInitializeClient(){
+        FoxBladeTextureFx.init();
+        DorsalDaggerFx.init();
         inspect=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.apexduet.inspect", InputConstants.KEY_F,HeroClient.APEX));
+        dorsalSpin=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.apexduet.dorsal_spin", InputConstants.KEY_R,HeroClient.APEX));
         HeroClient.init();
         VantageEffectsClient.init();
+        FoxCombatFxClient.init();
         ClientTickEvents.END_CLIENT_TICK.register(mc -> OctanePov.tick(mc.player));
         ClientTickEvents.END_CLIENT_TICK.register(DuetClient::tick);
         ClientTickEvents.END_CLIENT_TICK.register(FoxBladeHands::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(DorsalDaggerHands::tick);
     }
     public static void input(Minecraft mc){
         if(inspect==null)return;
         HeroClient.input(mc);
+        boolean spinClicked=false;
+        while(dorsalSpin!=null&&dorsalSpin.consumeClick())spinClicked=true;
+        if(spinClicked&&DorsalDaggerHands.equipped(mc.player))DorsalDaggerHands.spin(mc.player);
         boolean clicked=inspect.consumeClick();
         while(inspect.consumeClick()){}
         boolean first=clicked && !inspectHeld;
         inspectHeld=inspect.isDown();
         if(clicked){
             LocalPlayer p=mc.player;
-            if(FoxBladeHands.equipped(p)&&mc.gui.screen()==null&&mc.gui.overlay()==null){
+            if(DorsalDaggerHands.equipped(p)&&mc.gui.screen()==null&&mc.gui.overlay()==null){
                 if(inspect.same(mc.options.keySwapOffhand))while(mc.options.keySwapOffhand.consumeClick()){}
+                if(first&&!blocked(mc,p))DorsalDaggerHands.inspect(p);
+                return;
+            }
+            if(FoxBladeHands.equipped(p)&&mc.gui.screen()==null&&mc.gui.overlay()==null){
+                if(clicked&&inspect.same(mc.options.keySwapOffhand))while(mc.options.keySwapOffhand.consumeClick()){}
                 if(first&&!blocked(mc,p)&&!p.isSwinging())FoxBladeHands.inspect(p);
                 return;
             }
             if(OctanePov.equipped(p)&&mc.gui.screen()==null&&mc.gui.overlay()==null){
-                if(inspect.same(mc.options.keySwapOffhand))while(mc.options.keySwapOffhand.consumeClick()){}
+                if(clicked&&inspect.same(mc.options.keySwapOffhand))while(mc.options.keySwapOffhand.consumeClick()){}
                 if(first&&!blocked(mc,p))OctanePov.inspect(p);return;
             }
             if(!requesting(p)||mc.gui.screen()!=null||mc.gui.overlay()!=null)return;
-            if(inspect.same(mc.options.keySwapOffhand))while(mc.options.keySwapOffhand.consumeClick()){}
+            if(clicked&&inspect.same(mc.options.keySwapOffhand))while(mc.options.keySwapOffhand.consumeClick()){}
             if(blocked(mc,p))return;
             if(owner!=p||ownerItem!=p.getMainHandItem().getItem())bind(p);
             if(!first||p.isSwinging())return;

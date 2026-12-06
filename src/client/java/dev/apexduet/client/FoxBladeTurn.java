@@ -13,9 +13,12 @@ final class FoxBladeTurn {
     private static final float AXIS=(float)Math.atan2(TIP_Y,TIP_X);
     private static final float RAD=(float)(Math.PI/180);
 
-    static Pose at(boolean right,FoxBladeMotion.Aim aim){
+    private static Vector3f grip(FoxBladeMotion.Aim aim){
         float depth=aim.palmDepth();
-        var grip=new Vector3f((aim.gripU()-160)*PX*depth,(90-aim.gripV())*PX*depth,-depth);
+        return new Vector3f((aim.gripU()-160)*PX*depth,(90-aim.gripV())*PX*depth,-depth);
+    }
+
+    private static Vector3f resolve(boolean right,FoxBladeMotion.Aim aim,Vector3f grip){
         var ray=new Vector3f((aim.tipU()-160)*PX,(90-aim.tipV())*PX,-1);
         float norm=ray.lengthSquared(),middle=grip.dot(ray)/norm;
         float half=(float)Math.sqrt(Math.max(0,(LENGTH*LENGTH-grip.lengthSquared())/norm+middle*middle));
@@ -25,14 +28,27 @@ final class FoxBladeTurn {
                 && aim.tipDepth()<middle ? -1 : 1;
         var forward=ray.mul(middle+half*branch).sub(grip);
         if(forward.lengthSquared()<1e-8f)forward.set(right?1:-1,0,0);
-        forward.normalize();
+        return forward.normalize();
+    }
+
+    /** Solve complete rigid orientations at landmarks, never across a view-axis pole. */
+    static Quaternionf frame(FoxBladeMotion.Aim aim){
+        var grip=grip(aim);
+        var forward=resolve(true,aim,grip);
         var up=new Vector3f(grip).negate().cross(forward);
         if(up.lengthSquared()<1e-9f)up.set(0,1,0).cross(forward);
         up.normalize();
         var face=new Vector3f(forward).cross(up);
-        var q=new Quaternionf().setFromNormalized(new Matrix3f(forward,up,face))
+        return new Quaternionf().setFromNormalized(new Matrix3f(forward,up,face))
                 .rotateX(aim.bank()*RAD).rotateZ(-AXIS);
-        var e=q.getEulerAnglesZYX(new Vector3f()).div(RAD);
+    }
+
+    static Pose at(boolean right,FoxBladeMotion.Aim aim){return at(right,aim,frame(aim));}
+
+    static Pose at(boolean right,FoxBladeMotion.Aim aim,Quaternionf reference){
+        var grip=grip(aim);
+        // Invert the recorded landmarks only: intermediate tip-over-grip rays are ill-conditioned.
+        var e=reference.getEulerAnglesZYX(new Vector3f()).div(RAD);
         return new Pose(grip.x,grip.y,grip.z,e.z,e.y,e.x);
     }
 

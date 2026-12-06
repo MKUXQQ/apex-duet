@@ -4,7 +4,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
-import dev.apexduet.Duet;
 import java.util.function.Consumer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.special.NoDataSpecialModelRenderer;
@@ -17,16 +16,10 @@ import org.joml.Vector3fc;
 public record FoxBladeItemModel(String blade) implements NoDataSpecialModelRenderer {
     static final Mesh RIGHT=new Mesh("fox_blades_right","fox_blades"),
             LEFT=new Mesh("fox_blades_left","fox_blades");
-    private static final Identifier STEEL=Duet.id("textures/item/fox_blades_steel.png");
     static void submitBlade(PoseStack p,SubmitNodeCollector c,int light,boolean right,
                             FoxBladeMotion.Clip clip,float t,boolean litDraw){
         Mesh mesh=right?RIGHT:LEFT;
         mesh.submit(p,c,light,OverlayTexture.NO_OVERLAY);
-        float it=FoxBladeVfx.coatingTime(clip,t,litDraw);
-        if(it>1.0f && it<2.47f){
-            mesh.overlayStrip(p,c,light,OverlayTexture.NO_OVERLAY,STEEL,100f/256,
-                    u->FoxBladeVfx.ink((float)u,it));
-        }
     }
     public record Definition(String blade) implements SpecialModelRenderer.Unbaked<Void> {
         public static final MapCodec<Definition> CODEC=Codec.STRING.optionalFieldOf("blade","pair").xmap(Definition::new,Definition::blade);

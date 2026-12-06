@@ -32,5 +32,6 @@ abstract class DuetModels {
         ID_MAPPER.put(Duet.id("vantage_rifle"), dev.apexduet.client.VantageRifleModel.Definition.CODEC);
         ID_MAPPER.put(Duet.id("octane_pad"), OctanePadModel.Definition.CODEC);
         ID_MAPPER.put(Duet.id("butterfly_knife"), dev.apexduet.client.ButterflyKnifeItemModel.Definition.CODEC);
+        ID_MAPPER.put(Duet.id("dorsal_dagger"), dev.apexduet.client.DorsalDaggerItemModel.Definition.CODEC);
     }
 }

@@ -19,7 +19,8 @@ public final class HeirloomDamage {
 
     public static boolean wielded(Player player) {
         var held = player.getMainHandItem();
-        return held.is(Duet.GRAND_SLAM) || held.is(Duet.BLADES) || held.is(Duet.FOX_BLADES) || held.is(Duet.BUTTERFLY_KNIFE)
+        return held.is(Duet.GRAND_SLAM) || held.is(Duet.BLADES) || held.is(Duet.FOX_BLADES)
+                || held.is(Duet.BUTTERFLY_KNIFE) || held.is(Duet.DORSAL_DAGGER)
                 || ButterflyKnife.held(player);
     }
 

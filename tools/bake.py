@@ -10,7 +10,9 @@ models=assets/'geometry'
 textures=assets/'textures/item'
 models.mkdir(exist_ok=True); textures.mkdir(parents=True,exist_ok=True)
 model=json.loads((root.parent/'Apex-Twin-Blades.bbmodel').read_bytes())
-shutil.copyfile(root.parent/'Twin-Blades-Finishes.png',textures/'finish.png')
+finish_source = root.parent/'Twin-Blades-Finishes.png'
+if finish_source.exists():
+    shutil.copyfile(finish_source,textures/'finish.png')
 vertices=[]
 
 def face(points,uv,glow=0):

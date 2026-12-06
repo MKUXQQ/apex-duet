@@ -28,6 +28,9 @@ public final class Duet implements ModInitializer {
     public static final ResourceKey<Item> BUTTERFLY_KNIFE_KEY = ResourceKey.create(Registries.ITEM, id("butterfly_knife"));
     public static final Item BUTTERFLY_KNIFE = new Item(new Item.Properties().setId(BUTTERFLY_KNIFE_KEY)
             .stacksTo(1).attributes(dev.apexduet.hero.HeirloomDamage.attributes()));
+    public static final ResourceKey<Item> DORSAL_DAGGER_KEY = ResourceKey.create(Registries.ITEM, id("dorsal_dagger"));
+    public static final Item DORSAL_DAGGER = new Item(new Item.Properties().setId(DORSAL_DAGGER_KEY)
+            .stacksTo(1).attributes(dev.apexduet.hero.HeirloomDamage.attributes()));
     public static final ResourceKey<CreativeModeTab> TAB_KEY =
             ResourceKey.create(Registries.CREATIVE_MODE_TAB, id("apex"));
     public static final Item BLADES = new Item(new Item.Properties().setId(KEY).stacksTo(1)
@@ -40,6 +43,7 @@ public final class Duet implements ModInitializer {
         Registry.register(BuiltInRegistries.ITEM, FOX_BLADES_KEY, FOX_BLADES);
         Registry.register(BuiltInRegistries.ITEM, GRAND_SLAM_KEY, GRAND_SLAM);
         Registry.register(BuiltInRegistries.ITEM, BUTTERFLY_KNIFE_KEY, BUTTERFLY_KNIFE);
+        Registry.register(BuiltInRegistries.ITEM, DORSAL_DAGGER_KEY, DORSAL_DAGGER);
         HeroItems.register();
         ApexAudio.register();
         Heroes.init();
@@ -55,6 +59,7 @@ public final class Duet implements ModInitializer {
             output.accept(FOX_BLADES);
             output.accept(GRAND_SLAM);
             output.accept(BUTTERFLY_KNIFE);
+            output.accept(DORSAL_DAGGER);
             output.accept(HeroItems.TERMINAL);
             output.accept(HeroItems.CELL);
             output.accept(HeroItems.BATTERY);

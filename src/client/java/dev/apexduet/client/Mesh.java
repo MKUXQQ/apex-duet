@@ -11,7 +11,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 
 public final class Mesh {
-    static final Mesh BLADE = new Mesh("blade", "finish"), GRAND_SLAM = new Mesh("grand_slam", "grand_slam"),
+    static final Mesh BLADE = new Mesh("blade", "twin_blades"), GRAND_SLAM = new Mesh("grand_slam", "grand_slam"),
             OCTANE_KNIFE = new Mesh("octane_butterfly_knife", "octane_heirloom"),
             OCTANE_EPIPEN_BODY = new Mesh("octane_epipen_body", "octane_epipen"),
             OCTANE_EPIPEN_SURGE = new Mesh("octane_epipen_surge", "octane_epipen"),
@@ -71,6 +71,22 @@ public final class Mesh {
     void overlayStrip(PoseStack poses,SubmitNodeCollector collector,int light,int overlay,
                       Identifier material,float maxV,DoubleUnaryOperator opacity){
         emit(poses,collector,light,overlay,-1,0,luminous.length,material,opacity,maxV);
+    }
+    /** Encodes the transformed surface normal and energy for the Dorsal material only. */
+    void submitSurface(PoseStack poses,net.minecraft.client.renderer.OrderedSubmitNodeCollector collector,
+                       net.minecraft.client.renderer.rendertype.RenderType material,float energy) {
+        collector.submitCustomGeometry(poses,material,(pose,out)->{
+            boolean reflected=pose.pose().determinant3x3()<0;
+            var normal=new org.joml.Vector3f();
+            for(int n=0;n<luminous.length;n++){
+                int v=reflected?(n&~3)+(3-(n&3)):n,i=v*8;
+                pose.transformNormal(vertices[i+5],vertices[i+6],vertices[i+7],normal);
+                out.addVertex(pose,vertices[i],vertices[i+1],vertices[i+2])
+                    .setUv(vertices[i+3],vertices[i+4])
+                    .setColor(Math.round((normal.x*.5f+.5f)*255),Math.round((normal.y*.5f+.5f)*255),
+                        Math.round((normal.z*.5f+.5f)*255),Math.round(Math.clamp(energy,0,1)*255));
+            }
+        });
     }
     private void emit(PoseStack poses,SubmitNodeCollector collector,int light,int overlay,int tint,int begin,int end,
                       Identifier material,DoubleUnaryOperator opacity,float maxV){
