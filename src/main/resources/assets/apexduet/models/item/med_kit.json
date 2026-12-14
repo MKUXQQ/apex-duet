@@ -1,6 +1,6 @@
 {
   "textures": {
-    "particle": "apexduet:item/supply_atlas"
+    "particle": "apexduet:item/supply_native_w_loot_wep_iso_health_main_01"
   },
   "gui_light": "side",
   "display": {

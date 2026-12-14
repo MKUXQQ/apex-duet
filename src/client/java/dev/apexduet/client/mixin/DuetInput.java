@@ -17,7 +17,9 @@ abstract class DuetInput {
 
     @Inject(method="startUseItem",at=@At("HEAD"),cancellable=true)
     private void cancelDrillAim(CallbackInfo ci){
-        if(HeroClient.blockUse()||FoxBladeHands.heavy((Minecraft)(Object)this))ci.cancel();
+        var mc=(Minecraft)(Object)this;
+        if(HeroClient.blockUse()||FoxBladeHands.heavy(mc)||dev.apexduet.client.RaikiriHands.heavy(mc)
+                ||dev.apexduet.client.ShadowHookHands.heavy(mc)||dev.apexduet.client.PrismHands.heavy(mc))ci.cancel();
     }
     @Inject(method="startAttack",at=@At("HEAD"),cancellable=true)
     private void vantageFire(CallbackInfoReturnable<Boolean> cir) {
@@ -27,7 +29,14 @@ abstract class DuetInput {
     private void foxLightAttack(CallbackInfoReturnable<Boolean> cir){
         var mc=(Minecraft)(Object)this;
         FoxBladeHands.light(mc);
+        dev.apexduet.client.RaptorClawHands.attack(mc);
         dev.apexduet.client.DorsalDaggerHands.light(mc);
+        dev.apexduet.client.SerpentStingHands.attack(mc);
+        dev.apexduet.client.KunaiHands.attack(mc);
+        dev.apexduet.client.PrismHands.attack(mc);
+        dev.apexduet.client.GreatswordHands.attack(mc);
+        dev.apexduet.client.RaikiriHands.attack(mc);
+        dev.apexduet.client.ShadowHookHands.attack(mc);
     }
     @Inject(method="continueAttack",at=@At("HEAD"),cancellable=true)
     private void vantageBlockMining(boolean held,CallbackInfo ci) {

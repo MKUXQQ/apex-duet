@@ -1,0 +1,17 @@
+gradle.projectsEvaluated {
+    def p=gradle.rootProject
+    def cp=p.sourceSets.client.output+p.sourceSets.main.output+p.sourceSets.client.compileClasspath
+    def compile=p.tasks.register('compileHeroActionCheck',JavaCompile){
+        dependsOn p.tasks.named('clientClasses')
+        source new File(p.projectDir,'tools/validation/HeroActionCheck.java')
+        source new File(p.projectDir,'tools/validation/HeroModelSelectionCheck.java')
+        destinationDirectory.set(new File(p.buildDir,'hero-action-check'))
+        classpath=cp
+        javaCompiler.set(p.javaToolchains.compilerFor { languageVersion.set(JavaLanguageVersion.of(25)) })
+    }
+    p.tasks.register('heroActionCheck',JavaExec){
+        dependsOn compile
+        classpath=p.files(compile.flatMap {it.destinationDirectory})+cp
+        mainClass.set('dev.apexduet.client.HeroActionCheck')
+    }
+}

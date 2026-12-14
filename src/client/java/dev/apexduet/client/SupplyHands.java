@@ -25,7 +25,7 @@ public final class SupplyHands {
             stack.pushPose();
             stack.mulPose(body);
             model.draw(stack,collector,light,OverlayTexture.NO_OVERLAY,mechanism,tool);
-            if(kind.shield) arcs(stack,collector,kind,time,end);
+            if(kind.shield) arcs(stack,collector,model,time,end);
             stack.popPose();
         }
     }
@@ -45,8 +45,8 @@ public final class SupplyHands {
             float armWeight=ease(0,.30f,t)*(1-ease(end-.21f,end,t));
             var main=frame.main.lerp(new Vector3f(.48f,-.63f,-.45f),1-armWeight);
             var second=frame.second.lerp(new Vector3f(-.48f,-.63f,-.45f),1-armWeight);
-            FirstPerson.arm(state,stack,collector,light,wrist(main,frame.twist),true,mirror);
-            FirstPerson.arm(state,stack,collector,light,wrist(second,-frame.twist),false,mirror);
+            arm(state,stack,collector,light,wrist(main,frame.twist),true,mirror);
+            arm(state,stack,collector,light,wrist(second,-frame.twist),false,mirror);
         }
         stack.pushPose();
         if(mirror)stack.scale(-1,1,1);
@@ -73,8 +73,8 @@ public final class SupplyHands {
             float pulse=(float)Math.sin(t*23)*charge;
             body=rig(.11f, (large?-.282f:-.255f)+lift+breath+.003f*pulse,large?-.75f:-.68f,
                     43+13*pull+1.4f*pulse,-14+8*pull,-13-5*pull,large?.89f:.98f);
-            main=point(body,null,large?1.21f:.96f,large?-3.75f:-2.05f,large?3.05f:2.43f);
-            second=point(body,mechanism,0,large?7.50f:4.95f,.38f);
+            main=model.contact(0,body,null);
+            second=model.contact(1,body,mechanism);
             second.lerp(new Vector3f(-.36f,-.54f,-.44f),1-ease(.06f,.39f,t));
             twist=26*pull;
         } else if (kind==Kind.SYRINGE) {
@@ -82,8 +82,8 @@ public final class SupplyHands {
             float push=ease(.85f,end-.57f,t);
             body=rig(.226f-.245f*press,-.278f+lift+.102f*press+breath,-.61f-.102f*press,
                     -18-43*press,17+5*press,-5+7*press,.95f);
-            main=point(body,null,1.06f,.8f+push*.25f,1.52f);
-            var tip=point(body,null,0,-5.50f,.05f);
+            main=model.contact(0,body,null);
+            var tip=model.contact(2,body,mechanism);
             second=new Vector3f(-.38f,-.48f,-.44f).lerp(
                     new Vector3f(tip).add(-.065f,.017f,-.066f),ease(.10f,.64f,t));
             twist=-45*press;
@@ -92,11 +92,11 @@ public final class SupplyHands {
             float tilt=ease(.24f,.80f,t)*(1-ease(end-.7f,end-.22f,t));
             body=rig(-.125f-.045f*take,-.39f+lift+breath-.012f*take,-.72f-.042f*take,
                     -7-8*tilt,6+4*tilt,18+7*tilt,.84f);
-            var catchLid=point(body,mechanism,3.1f,.85f,2.73f);
-            var gripPen=point(body,tool,.68f,1.14f,.4f);
+            var catchLid=model.contact(3,body,mechanism);
+            var gripPen=model.contact(4,body,tool);
             main=new Vector3f(catchLid).lerp(gripPen,ease(.68f,1.22f,t)*(1-ease(end-.72f,end-.30f,t)));
-            second=point(body,null,-3.42f,-.75f,2.22f);
-            var injection=point(body,tool,-3.11f,.98f,0);
+            second=model.contact(1,body,null);
+            var injection=model.contact(5,body,tool);
             second.lerp(new Vector3f(injection).add(-.068f,.01f,-.07f),
                     ease(1.45f,2.06f,t)*(1-ease(end-1.46f,end-.96f,t)));
             twist=22*take;
@@ -105,6 +105,17 @@ public final class SupplyHands {
     }
 
     private static Motion.Pose wrist(Vector3f v,float angle) { return new Motion.Pose(v.x,v.y,v.z,0,0,angle); }
+    private static void arm(PlayerRenderState state,PoseStack stack,SubmitNodeCollector collector,int light,
+                            Motion.Pose target,boolean right,boolean mirror){
+        var basis=ArmFrame.at(target,right,mirror);
+        boolean slim=state.avatarRenderState.skin.model()==net.minecraft.world.entity.player.PlayerModelType.SLIM;
+        float side=right!=mirror?1:-1;
+        var socket=basis.point(side*(slim?1.25f:1.75f)*.72f/16f,1.2f*1.04f/16f,-1.55f*.72f/16f);
+        float dx=(mirror?-target.x():target.x())-socket.x,dy=target.y()-socket.y,dz=target.z()-socket.z;
+        var seated=new ArmFrame(basis.x()+dx,basis.y()+dy,basis.z()+dz,basis.xx(),basis.xy(),basis.xz(),
+                basis.yx(),basis.yy(),basis.yz(),basis.zx(),basis.zy(),basis.zz());
+        FirstPerson.arm(state,stack,collector,light,seated,right!=mirror,.72f);
+    }
     private static float ease(float a,float b,float t) {
         float u=Math.clamp((t-a)/(b-a),0f,1f);
         return u*u*(3-2*u);
@@ -112,17 +123,11 @@ public final class SupplyHands {
     private static Matrix4f rig(float x,float y,float z,float roll,float yaw,float pitch,float scale) {
         return new Matrix4f().translation(x,y,z).rotateZYX(roll*RAD,yaw*RAD,pitch*RAD).scale(scale);
     }
-    private static Vector3f point(Matrix4f body, Matrix4f part,float x,float y,float z) {
-        Vector3f pt=new Vector3f(x/16f,y/16f,z/16f);
-        if(part!=null)part.transformPosition(pt);
-        return body.transformPosition(pt);
-    }
-
-    private static void arcs(PoseStack stack,SubmitNodeCollector c,Kind kind,float t,float end) {
+    private static void arcs(PoseStack stack,SubmitNodeCollector c,SupplyItemModel model,float t,float end) {
         float power=ease(.56f,.85f,t)*(1-ease(end-.38f,end-.13f,t));
         if(power<.005f)return;
-        float y=(kind==Kind.SHIELD_BATTERY?5.45f:2.90f)/16f;
-        float radius=(kind==Kind.SHIELD_BATTERY?3.00f:2.39f)/16f;
+        float y=model.arcHeight();
+        float radius=model.arcRadius();
         c.submitCustomGeometry(stack,ARC,(pose,v)->{
             for(int branch=0;branch<3;branch++){
                 float angle=2.0944f*branch+t*.85f;

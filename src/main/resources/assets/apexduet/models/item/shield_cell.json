@@ -1,6 +1,6 @@
 {
   "textures": {
-    "particle": "apexduet:item/supply_atlas"
+    "particle": "apexduet:item/supply_native_v_loot_wep_iso_shield_battery_set01"
   },
   "gui_light": "side",
   "display": {

@@ -20,7 +20,10 @@ public final class HeirloomDamage {
     public static boolean wielded(Player player) {
         var held = player.getMainHandItem();
         return held.is(Duet.GRAND_SLAM) || held.is(Duet.BLADES) || held.is(Duet.FOX_BLADES)
-                || held.is(Duet.BUTTERFLY_KNIFE) || held.is(Duet.DORSAL_DAGGER)
+                || held.is(Duet.BUTTERFLY_KNIFE) || held.is(Duet.DORSAL_DAGGER) || held.is(Duet.RAPTOR_CLAW)
+                || held.is(Duet.SERPENT_STING) || held.is(Duet.WRAITH_KUNAI) || HeroActionCatalog.Weapon.PRISM_KUNAI.matches(held)
+                || HeroActionCatalog.Weapon.GREATSWORD.matches(held) || HeroActionCatalog.Weapon.RAIKIRI.matches(held)
+                || HeroActionCatalog.Weapon.SHADOW_HOOK.matches(held)
                 || ButterflyKnife.held(player);
     }
 

@@ -4,6 +4,8 @@ import dev.apexduet.client.SupplyThirdPerson;
 import dev.apexduet.client.VantageAvatarHands;
 import dev.apexduet.client.VantageWhistleHands;
 import dev.apexduet.client.OctaneHands;
+import dev.apexduet.client.KunaiThirdPerson;
+import dev.apexduet.client.HeirloomThirdPerson;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
@@ -22,6 +24,8 @@ abstract class SupplyArmPose {
             VantageAvatarHands.poseArms(model,avatar);
             VantageWhistleHands.poseArms(model,avatar);
             OctaneHands.poseArms(model,avatar);
+            KunaiThirdPerson.poseArms(model,avatar);
+            HeirloomThirdPerson.poseArms(model,avatar);
         }
     }
 }

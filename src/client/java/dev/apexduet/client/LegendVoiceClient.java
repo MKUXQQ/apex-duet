@@ -37,6 +37,7 @@ final class LegendVoiceClient {
         pools.put(HeroState.OCTANE, new VoicePool("octane"));
         pools.put(HeroState.MAGGIE, new VoicePool("maggie"));
         pools.put(HeroState.VANTAGE, new VoicePool("vantage"));
+        pools.put(HeroState.PATHFINDER, new VoicePool("pathfinder"));
         return Map.copyOf(pools);
     }
 

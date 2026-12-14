@@ -31,6 +31,7 @@ public final class FirstPerson {
 
     public static void draw(PlayerRenderState state,PoseStack p,SubmitNodeCollector c,int light,float partial,boolean supportFree){
         var player=Minecraft.getInstance().player;
+        partial=HeirloomClock.partial(player,partial);
         var clip=DuetClient.clip;
         float time=DuetClient.elapsed(player,partial);
         if(clip==Clip.DUET_RETAIL_INSPECT){
@@ -121,7 +122,10 @@ public final class FirstPerson {
     }
     private static void kick(PlayerRenderState state,PoseStack poses,SubmitNodeCollector collector,
             int light,float time,boolean mirror){
-        float u=time/Motion.duration(Clip.STRIKE,9);
+        kickNormalized(state,poses,collector,light,time/Motion.duration(Clip.STRIKE,9),mirror);
+    }
+    static void kickNormalized(PlayerRenderState state,PoseStack poses,SubmitNodeCollector collector,
+            int light,float u,boolean mirror){
         if(u<=.15f || u>=.85f)return;
         EntityModelSet models=Minecraft.getInstance().getEntityModels();
         if(legSource!=models){
@@ -148,6 +152,9 @@ public final class FirstPerson {
         arm(s,p,c,light,ArmFrame.at(w,right,mirror),right!=mirror,.72f);
     }
     static void arm(PlayerRenderState s,PoseStack p,SubmitNodeCollector c,int light,ArmFrame f,boolean skinRight,float width){
+        arm(s,p,c,light,f,skinRight,width,1.04f);
+    }
+    static void arm(PlayerRenderState s,PoseStack p,SubmitNodeCollector c,int light,ArmFrame f,boolean skinRight,float width,float length){
         var avatar=s.avatarRenderState;
         var models=Minecraft.getInstance().getEntityModels();
         if(armSource!=models){
@@ -173,7 +180,7 @@ public final class FirstPerson {
         p.translate(f.x(),f.y(),f.z());
         p.rotate(new org.joml.Quaternionf().setFromNormalized(new org.joml.Matrix3f(
             f.xx(),f.xy(),f.xz(),f.yx(),f.yy(),f.yz(),f.zx(),f.zy(),f.zz())));
-        p.scale(width,1.04f,width);
+        p.scale(width,length,width);
         p.translate((skinRight?1:-1)*(slim?.5f:1f)/16f,-8.8f/16f,0);
         c.submitModelPart(model,p,RenderTypes.entityTranslucent(avatar.skin.body().texturePath()),
                 light,OverlayTexture.NO_OVERLAY,null);
@@ -187,12 +194,12 @@ public final class FirstPerson {
         float x=side*(slim?1.25f:1.75f)*.72f/16f;
         return frame.point(x,(10f-8.8f)*1.04f/16f,(knife?2f:-1.55f)*.72f/16f);
     }
-    private static void blade(PoseStack p,SubmitNodeCollector c,int light,Pose w){
+    static void blade(PoseStack p,SubmitNodeCollector c,int light,Pose w){
         p.pushPose();p.translate(w.x(),w.y(),w.z());
         p.rotateDegrees(Axis.ZP,w.angle());p.rotateDegrees(Axis.YP,w.pitch());p.rotateDegrees(Axis.XP,w.roll());
         p.scale(BLADE_SCALE,BLADE_SCALE,BLADE_SCALE);Mesh.BLADE.submit(p,c,light,OverlayTexture.NO_OVERLAY);p.popPose();
     }
-    private static void prop(PoseStack p,SubmitNodeCollector c,int light,Mesh mesh,Pose w){
+    static void prop(PoseStack p,SubmitNodeCollector c,int light,Mesh mesh,Pose w){
         if(w==null)return;
         p.pushPose();p.translate(w.x(),w.y(),w.z());
         p.rotateDegrees(Axis.ZP,w.angle());p.rotateDegrees(Axis.YP,w.pitch());p.rotateDegrees(Axis.XP,w.roll());

@@ -1,0 +1,8 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "apexduet:item/raikiri",
+    "model": {"type": "apexduet:raikiri"}
+  },
+  "hand_animation_on_swap": false
+}

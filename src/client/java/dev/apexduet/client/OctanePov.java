@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.state.level.PlayerRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.player.Player;
 import org.joml.*;
 
 /** Camera-space animation baked from ptpov_knife_octane and ptpov_octane_epipen_held.
@@ -73,8 +74,8 @@ final class OctanePov {
     }
     private static Vector3f vec(DataInputStream in)throws IOException{return new Vector3f(in.readFloat(),in.readFloat(),in.readFloat());}
     private static LocalPlayer owner;
-    private static int action,began,variant;
-    private static boolean held,swung;
+    private static int action,began,variant,demoUntil;
+    private static boolean held,swung,queuedAttack;
     private static boolean showcaseVoicePending;
     private static float swingPhase,blendTicks;
     private static Frame transitionFrom;
@@ -90,24 +91,42 @@ final class OctanePov {
     }
     private static void begin(int next,int tick,float duration){
         transitionFrom=held?pose(tick):null;
-        action=next;began=tick;blendTicks=duration;held=true;
+        action=next;began=tick;blendTicks=duration;held=true;demoUntil=0;
+        if(next==5)HeirloomCombatClient.begin(owner,HeroActionCatalog.Weapon.BUTTERFLY_KNIFE,HeroActionCatalog.Action.ATTACK,0,tick,0);
+        else HeirloomCombatClient.cancel(owner,HeroActionCatalog.Weapon.BUTTERFLY_KNIFE);
+        queuedAttack=false;
         showcaseVoicePending=next==3;
         ButterflyKnifeAudio.action(next);
     }
     private static int movement(LocalPlayer p){
         return p.isSprinting()&&p.walkAnimation.speed(1)>.10?4:0;
     }
+    private static boolean drawing(LocalPlayer p){
+        return owner==p&&held&&action==1&&(p.tickCount-began)/20f<clips[1].seconds();
+    }
+    private static boolean blocked(){
+        var mc=Minecraft.getInstance();
+        return mc.isPaused()||mc.gui.screen()!=null||mc.gui.overlay()!=null||HeroClient.busy();
+    }
+    private static boolean demoPlaying(LocalPlayer p){return owner==p&&p!=null&&p.tickCount<demoUntil;}
     static void tick(LocalPlayer p){
-        if(owner!=p){ButterflyKnifeAudio.stop();owner=p;held=swung=false;transitionFrom=null;variant=0;}
-        if(!equipped(p)){if(held)ButterflyKnifeAudio.stop();held=swung=false;transitionFrom=null;return;}
+        if(owner!=p){ButterflyKnifeAudio.stop();owner=p;held=swung=queuedAttack=false;transitionFrom=null;variant=0;demoUntil=0;}
+        if(!equipped(p)){if(held)ButterflyKnifeAudio.stop();held=swung=queuedAttack=false;transitionFrom=null;demoUntil=0;return;}
+        if(Minecraft.getInstance().isPaused())return;
+        boolean blocked=blocked();
+        if(blocked)queuedAttack=false;
         var swingEvent=p.getCurrentSwing();
         boolean swing=p.isSwinging()&&swingEvent!=null&&swingEvent.hand()==net.minecraft.world.InteractionHand.MAIN_HAND;
         float phase=p.getSwingAnimation(1);
+        boolean attack=!blocked&&!demoPlaying(p)&&swing&&(!swung||phase+.05f<swingPhase);
         if(!held)begin(1,p.tickCount,0);
-        else if(swing&&(!swung||phase+.05f<swingPhase))begin(5,p.tickCount,1.6f);
-        else if(action==0||action==4||(p.tickCount-began)/20f>=clips[action].seconds()){
-            int next=movement(p);
-            if(next!=action)begin(next,p.tickCount,3);
+        else if(!demoPlaying(p)){
+            if(drawing(p)||action==5&&(p.tickCount-began)/20f<clips[5].seconds()){if(attack)queuedAttack=true;}
+            else if(queuedAttack||attack)begin(5,p.tickCount,1.6f);
+            else if(action==0||action==4||(p.tickCount-began)/20f>=clips[action].seconds()){
+                int next=movement(p);
+                if(next!=action)begin(next,p.tickCount,3);
+            }
         }
         if(showcaseVoicePending && (p.tickCount-began)*30 >= 275*20){
             showcaseVoicePending=false;
@@ -115,14 +134,64 @@ final class OctanePov {
         }
         swung=swing;swingPhase=phase;
     }
-    static void interruptInspect(){if(held&&owner!=null&&(action==2||action==3))begin(movement(owner),owner.tickCount,2.5f);}
+    static void interruptInspect(){if(demoPlaying(owner))return;queuedAttack=false;if(held&&owner!=null&&(action==2||action==3))begin(movement(owner),owner.tickCount,2.5f);}
     static void inspect(LocalPlayer p){
-        if(!equipped(p)||p.isSwinging()||stimActive(p,0))return;
+        if(!equipped(p)||owner!=p||!held||demoPlaying(p)||drawing(p)||queuedAttack||blocked()||p.isSwinging()||stimActive(p,0))return;
         begin((variant++&1)==0?2:3,p.tickCount,2.5f);
         if(action==2 && Heroes.state(p).octane()) LegendVoiceClient.playKnifeInspect(Minecraft.getInstance());
     }
+    private static int demoTrack(HeroActionCatalog.Action action,int style){
+        return switch(action){case FIRST_DRAW,DRAW->1;case INSPECT->2+style;case ATTACK->5;
+            default->throw new IllegalArgumentException("Unsupported butterfly action: "+action);};
+    }
+    static float demoDuration(HeroActionCatalog.Action action,int style){return clips[demoTrack(action,style)].seconds();}
+    static void demo(LocalPlayer p,HeroActionCatalog.Action action,int style){
+        if(!equipped(p))return;
+        if(owner!=p){ButterflyKnifeAudio.stop();owner=p;held=swung=queuedAttack=false;transitionFrom=null;variant=0;}
+        begin(demoTrack(action,style),p.tickCount,action==HeroActionCatalog.Action.DRAW||action==HeroActionCatalog.Action.FIRST_DRAW?0:1.6f);
+        demoUntil=p.tickCount+(int)java.lang.Math.ceil(demoDuration(action,style)*20)+1;
+        if(OctanePov.action==2&&Heroes.state(p).octane())LegendVoiceClient.playKnifeInspect(Minecraft.getInstance());
+    }
+    static HeirloomPoseClient.Track thirdPerson(LocalPlayer p,float partial){
+        if(p==null||owner!=p||!held||!equipped(p)||!p.isAlive()||p.isSpectator())return null;
+        float age=java.lang.Math.max(0,p.tickCount+HeirloomClock.partial(p,partial)-began)/20f;
+        float time=switch(action){case 0->clips[0].seconds();case 4->age%clips[4].seconds();
+            default->java.lang.Math.min(age,clips[action].seconds());};
+        return new HeirloomPoseClient.Track(HeroActionCatalog.Weapon.BUTTERFLY_KNIFE,
+                Integer.toString(action),action==3?1:0,began,time);
+    }
+    static HeirloomThirdPerson.Frame thirdPersonFrame(HeirloomPoseClient.Track track,Player player,float partial){
+        int id;
+        try{id=Integer.parseInt(track.clip());}catch(NumberFormatException invalid){return null;}
+        if(id<0||id>5)return null;
+        Frame frame=player!=null&&player==owner&&held&&id==action&&track.sequence()==began
+                ?pose(owner.tickCount+HeirloomClock.partial(owner,partial)):clips[id].at(track.time());
+        return new HeirloomThirdPerson.Frame(new Vector3f(frame.main),new Vector3f(frame.off),
+                armFrame(frame.main,true),armFrame(frame.off,false),
+                (poses,out,light,supportFree,hand)->{
+                    int first=0;
+                    for(int i=0;i<frame.joints.length;i++){
+                        poses.pushPose();
+                        poses.mulPose(frame.joints[i].matrix());
+                        int last=first+counts[i];
+                        Mesh.OCTANE_KNIFE.submitRange(poses,out,light,OverlayTexture.NO_OVERLAY,-1,first,last);
+                        poses.popPose();
+                        first=last;
+                    }
+                });
+    }
+    static HeirloomThirdPerson.Frame restFrame(){
+        // Idle holds its final frame; frame zero is still the raised entry pose.
+        return thirdPersonFrame(new HeirloomPoseClient.Track(HeroActionCatalog.Weapon.BUTTERFLY_KNIFE,
+                "0",0,0,clips[0].seconds()),null,0);
+    }
+    private static ArmFrame armFrame(Vector3f palm,boolean right){
+        return ArmFrame.at(new Motion.Pose(palm.x,palm.y,palm.z,0,0,0),right,false);
+    }
     static void knife(PlayerRenderState state,PoseStack poses,SubmitNodeCollector collector,float partial,int light,boolean mirror){
         var p=Minecraft.getInstance().player;
+        if(p==null)return;
+        partial=HeirloomClock.partial(p,partial);
         Frame frame=held&&p==owner?pose(p.tickCount+partial):clips[1].frames[0];
         // The original held pose is still. Add only a small gait offset when actually walking.
         float gait=action==0?p.walkAnimation.speed(partial)*.007f*(float)java.lang.Math.sin(p.walkAnimation.position(partial)*2):0;

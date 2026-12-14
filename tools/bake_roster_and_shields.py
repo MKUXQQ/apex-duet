@@ -48,7 +48,7 @@ def roster():
     parser = RosterHTML()
     for page in (HUB, HUB + "?page=2"):
         parser.feed(fetch(page).decode("utf-8"))
-    atlas = Image.new("RGB", (448, 256))
+    atlas = Image.new("RGB", (448, 256), (36, 36, 36))
     for index, (name, x, y, size) in enumerate(ROSTER):
         if name == "MadMaggie":
             with Image.open(TEXTURES / "gui/mad_maggie.png") as original:
@@ -58,11 +58,47 @@ def roster():
                 w, h = original.size
                 box = (round((x - size/2)*w/100), round(y*h/100),
                        round((x + size/2)*w/100), round((y + size)*h/100))
-                gray = ImageOps.autocontrast(original.crop(box).convert("L"), cutoff=(1, 1.5))
-                tile = ImageOps.colorize(gray, (36, 36, 36), (209, 209, 209), mid=(113, 113, 113))
-                tile = tile.resize((64,64), Image.Resampling.LANCZOS)
+                crop = original.crop(box)
+                if name == "Pathfinder":
+                    # Keep the official Pathfinder artwork in color for the hero's own screens.
+                    pathfinder = crop.convert("RGBA").resize((512, 512), Image.Resampling.LANCZOS)
+                    pathfinder.save(TEXTURES / "gui/pathfinder_portrait.png", optimize=True)
+                    tile_rgba = crop.convert("RGBA").resize((64, 64), Image.Resampling.LANCZOS)
+                    tile_bg = Image.new("RGBA", tile_rgba.size, (36, 36, 36, 255))
+                    tile_bg.alpha_composite(tile_rgba)
+                    tile = tile_bg.convert("RGB")
+                else:
+                    gray = ImageOps.autocontrast(crop.convert("L"), cutoff=(1, 1.5))
+                    tile = ImageOps.colorize(gray, (36, 36, 36), (209, 209, 209), mid=(113, 113, 113))
+                    tile = tile.resize((64,64), Image.Resampling.LANCZOS)
         atlas.paste(tile, ((index % 7)*64, (index // 7)*64))
     atlas.save(TEXTURES / "gui/legend_roster.png")
+
+
+def pathfinder_only():
+    """Refresh only Pathfinder's color portrait and roster tile from EA's official hub."""
+    parser = RosterHTML()
+    for page in (HUB, HUB + "?page=2"):
+        parser.feed(fetch(page).decode("utf-8"))
+    index, (name, x, y, size) = next(
+        (index, item) for index, item in enumerate(ROSTER) if item[0] == "Pathfinder"
+    )
+    with Image.open(io.BytesIO(fetch(parser.art[name.lower()]))) as original:
+        w, h = original.size
+        box = (round((x - size/2)*w/100), round(y*h/100),
+               round((x + size/2)*w/100), round((y + size)*h/100))
+        crop = original.crop(box)
+        portrait = crop.convert("RGBA").resize((512, 512), Image.Resampling.LANCZOS)
+        portrait.save(TEXTURES / "gui/pathfinder_portrait.png", optimize=True)
+        tile_rgba = crop.convert("RGBA").resize((64, 64), Image.Resampling.LANCZOS)
+        tile_bg = Image.new("RGBA", tile_rgba.size, (36, 36, 36, 255))
+        tile_bg.alpha_composite(tile_rgba)
+        tile = tile_bg.convert("RGB")
+
+    atlas_path = TEXTURES / "gui/legend_roster.png"
+    atlas = Image.open(atlas_path).convert("RGB")
+    atlas.paste(tile, ((index % 7) * 64, (index // 7) * 64))
+    atlas.save(atlas_path)
 
 
 def recharge(battery):

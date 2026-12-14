@@ -33,5 +33,16 @@ abstract class DuetModels {
         ID_MAPPER.put(Duet.id("octane_pad"), OctanePadModel.Definition.CODEC);
         ID_MAPPER.put(Duet.id("butterfly_knife"), dev.apexduet.client.ButterflyKnifeItemModel.Definition.CODEC);
         ID_MAPPER.put(Duet.id("dorsal_dagger"), dev.apexduet.client.DorsalDaggerItemModel.Definition.CODEC);
+        ID_MAPPER.put(Duet.id("raptor_claw"), dev.apexduet.client.RaptorClawItemModel.Definition.CODEC);
+        ID_MAPPER.put(Duet.id("serpent_sting"), dev.apexduet.client.SerpentStingItemModel.Definition.CODEC);
+        ID_MAPPER.put(Duet.id("wraith_kunai"), dev.apexduet.client.KunaiItemModel.Definition.CODEC);
+        if (dev.apexduet.hero.HeroActionCatalog.Weapon.PRISM_KUNAI.available())
+            ID_MAPPER.put(Duet.id("prism_kunai"), dev.apexduet.client.PrismKunaiItemModel.Definition.CODEC);
+        if (dev.apexduet.hero.HeroActionCatalog.Weapon.GREATSWORD.available())
+            ID_MAPPER.put(Duet.id("greatsword"), dev.apexduet.client.GreatswordItemModel.Definition.CODEC);
+        if (dev.apexduet.hero.HeroActionCatalog.Weapon.RAIKIRI.available())
+            ID_MAPPER.put(Duet.id("raikiri"), dev.apexduet.client.RaikiriItemModel.Definition.CODEC);
+        if (dev.apexduet.hero.HeroActionCatalog.Weapon.SHADOW_HOOK.available())
+            ID_MAPPER.put(Duet.id("shadow_hook"), dev.apexduet.client.ShadowHookItemModel.Definition.CODEC);
     }
 }

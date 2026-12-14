@@ -1,6 +1,6 @@
 {
   "textures": {
-    "particle": "apexduet:item/supply_atlas"
+    "particle": "apexduet:item/supply_native_injector_health"
   },
   "gui_light": "side",
   "display": {

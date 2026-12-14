@@ -34,7 +34,7 @@ vec4 atlasSample(vec2 uv, float position, bool looping) {
     float centerB = 1.13 - 1.29 * smoothstep(.025, .88, next / max(1.0, frames - 1.0));
     movement.y = centerB - centerA;
 #elif defined(FOX_INK)
-    movement.y = 1.32 / frames;
+    movement.y = 1.0 / frames;
 #endif
     vec4 a = textureLod(Sampler0, frameUv(uv - movement * fraction, first, frames, side), 0.0);
     vec4 b = textureLod(Sampler0, frameUv(uv + movement * (1.0 - fraction), next, frames, side), 0.0);
@@ -80,61 +80,87 @@ void main() {
     vec3 color;
     float alpha;
 #ifdef FOX_INK
-    // The atlas owns the silhouette; procedural warping would erase its sharp silk tips.
     vec4 flame = flowSample(uv, clock, 20.0);
-    color = mix(vec3(.008, .006, .012), flame.rgb, .60);
-    alpha = flame.a * (.88 + .10 * (1.0 - illumination));
+    float root = 1.0 - smoothstep(.005, .14, abs(uv.x - .46));
+    color = mix(vec3(.017, .010, .024), flame.rgb, illumination * (.13 + .66 * root));
+    alpha = flame.a * (1.0 - .62 * root * illumination);
 #elif defined(FOX_FACE)
     // A single tip-to-hilt pass. The atlas first/last frame stays empty; never wrap it.
     float faceFrame = 6.0 + 15.0 * (actionClock - 1.79) / .50;
     vec4 face = atlasSample(uv, faceFrame, false);
     float darkness = (1.0 - illumination) * .90;
     float lightFront = 1.0 - clamp((actionClock - 1.79) / .50, 0.0, 1.0);
-    float flash = exp(-pow((uv.y - lightFront) / .14, 2.0))
+    float flash = exp(-pow(abs(uv.y - lightFront) / .14, 2.0))
                 * smoothstep(1.75, 1.83, actionClock) * (1.0 - smoothstep(2.29, 2.48, actionClock));
     // Keep the painted translucent shoulder translucent instead of thresholding it into a sticker.
     float sheen = face.a * transition;
     alpha = sheen + darkness * (1.0 - sheen);
-    vec3 reflected = min(face.rgb * (1.05 + .15 * flash), vec3(1.0));
+    vec3 reflected = mix(vec3(.72, .023, .046), vec3(1.0, .26, .075), face.r);
+    reflected = mix(reflected, vec3(1.0, .95, .77), smoothstep(.46, .90, face.g) * (.67 + .33 * flash));
     color = (reflected * sheen + vec3(.012, .010, .018) * darkness * (1.0 - sheen))
             / max(alpha, .0001);
 #elif defined(FOX_SHEEN)
     // Narrow travelling reflections leave the dark metal and its inlaid pattern readable.
-    float bend = .06 * sin(uv.y * 7.0 - clock * .8);
-    float edgeFilm = exp(-pow((uv.x - (.08 + bend)) / .24, 2.0));
-    float flow = pow(.5 + .5 * sin(uv.y * 7.2 - clock * 2.2 + uv.x * 2.4), 3.0);
-    float vein = exp(-pow((uv.x - (.21 + .085 * sin(uv.y * 6.1 - clock))) / .032, 2.0));
-    float shoulder = exp(-pow((uv.x - (.36 + bend)) / .23, 2.0));
-    alpha = (edgeFilm * (.28 + .24 * flow) + .12 * vein + .055 * shoulder) * illumination;
-    color = mix(vec3(.45, .12, .58), vec3(.96, .52, .77), flow * .78 + vein * .15);
+    float wave = uv.y * 6.4 - clock * 3.9269908;
+    float flow = pow(.5 + .5 * sin(wave + uv.x * 1.7), 3.0);
+    float vein = 1.0 - smoothstep(.008, .039, abs(uv.x - .25 - .10 * sin(wave - 1.6)));
+    float edgeFilm = 1.0 - smoothstep(.02, .57 + .14 * flow, uv.x);
+    alpha = (edgeFilm * (.44 + .25 * flow) + .19 * vein) * illumination;
+    color = mix(vec3(.68, .015, .035), vec3(1., .30, .088), .16 + .66 * flow + .15 * vein);
 #elif defined(FOX_PLUME)
     float plumeAge = clamp((actionClock - .90) / 2.27, 0.0, 1.0);
     vec4 flame = atlasSample(uv, plumeAge * 31.0, false);
     float front = 1.0 - clamp((actionClock - 1.79) / .50, 0.0, 1.0);
-    float passage = exp(-pow((uv.y - front) / .19, 2.0))
+    float passage = exp(-pow(abs(uv.y - front) / .19, 2.0))
         * smoothstep(1.75, 1.93, actionClock) * (1.0 - smoothstep(2.35, 2.60, actionClock));
     float relitWake = smoothstep(front - .12, front + .12, uv.y)
         * smoothstep(1.79, 2.01, actionClock);
     // After ignition the coloured wake fades through coverage, instead of abruptly turning black again.
-    color = mix(vec3(.012, .008, .019), flame.rgb, .10 + .90 * max(passage, relitWake * .62));
+    float heat = max(passage, relitWake * .80);
+    color = mix(vec3(.012, .008, .019), flame.rgb, .056 + .91 * heat);
+    color += vec3(.38, .22, .08) * passage * smoothstep(.55, .92, flame.r);
     alpha = flame.a * transition * (inspecting ? 1.0 : 0.0);
 #elif defined(FOX_EDGE)
     // Preserve the atlas falloff. Compressing U turned the entire strip into a bright flat card.
 #ifdef FOX_COMBAT
     vec4 edge = flowSample(vec2(.5 + (uv.x - .5) * .12, uv.y), clock, 20.0);
 #else
-    vec4 edge = flowSample(vec2(.5 + (uv.x - .5) * .48, uv.y), clock, 20.0);
+    vec4 edge = flowSample(vec2(.5 + (uv.x - .5) * .40, uv.y), clock, 20.0);
 #endif
     color = edge.rgb * (.72 + .28 * illumination);
     alpha = edge.a * (.18 + .82 * illumination);
 #ifdef FOX_COMBAT
     color *= 1.25;
     alpha = smoothstep(.02, .34, edge.a);
+#else
+    float core = 1.0 - smoothstep(.018, .077, abs(uv.x - .5));
+    float spark = smoothstep(.32, .95, edge.g);
+    color = mix(vec3(.96, .056, .014), vec3(1., .79, .51), .73 * core + .26 * spark);
+    alpha = (.55 * edge.a + .30 * core) * illumination;
 #endif
 #elif defined(FOX_SWING)
     vec4 slash = flowSample(uv, clock, 20.0);
+#ifdef FOX_COMBAT
     color = slash.rgb;
     alpha = slash.a * (1.0 - smoothstep(.84, 1.0, uv.x));
+#else
+    // U=.735 coincides with the sampled tip path. Keep the cut bright along it,
+    // breaking the rootward film into long, transparent ember threads.
+    float d = .735 - uv.x;
+    float sharp = max(.006, min(.025, fwidth(d) * .46));
+    float core = 1.0 - smoothstep(.009, .013 + sharp, abs(d));
+    float fire = exp(-abs(d) * 10.0);
+    float breath = uv.y * 10.0 - clock * 3.9269908;
+    float thread = .17 + .066 * sin(breath) + .022 * sin(breath * 2.0 + .41);
+    float filament = (1.0 - smoothstep(.002, .023, abs(d - thread))) * smoothstep(.12, .66, uv.y);
+    float fault = smoothstep(.34, .76, slash.g);
+    float veil = slash.a * (1.0 - smoothstep(.21, .46, d + .059 * sin(breath + 2.7)));
+    float heat = clamp(.24 * veil + .44 * fault + .65 * fire + .45 * filament, 0., 1.);
+    color = mix(vec3(.056, .003, .02), vec3(.97, .020, .015), heat);
+    color += vec3(.35, .16, .03) * fire;
+    color = mix(color, vec3(1., .925, .78), core);
+    alpha = min(1., .82 * veil + .54 * fire + .82 * core + .28 * filament);
+#endif
 #else
     vec4 texel = flowSample(uv, clock, 20.0);
     color = texel.rgb;

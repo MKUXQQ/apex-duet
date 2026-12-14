@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "apexduet",
   "version": "${version}",
-  "name": "Apex：英雄与传家宝",
+  "name": "英雄与传家宝",
   "icon": "assets/apexduet/icon.png",
   "environment": "*",
   "entrypoints": {

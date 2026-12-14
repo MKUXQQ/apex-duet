@@ -24,6 +24,20 @@ public final class Motion {
             var e=a.rotation().slerp(b.rotation(),f).getEulerAnglesZYX(new Vector3f()).mul(180f/(float)Math.PI);
             return new Pose(a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f,a.z+(b.z-a.z)*f,e.z,e.y,e.x);
         }
+        // Fade out the difference at the cut. The target may turn through 180 degrees
+        // during the blend, so choose the quaternion hemisphere only at the cut.
+        Pose enterFrom(Pose previous, Pose start, float weight) {
+            if (weight <= 0) return previous;
+            if (weight >= 1) return this;
+            float dx=previous.x-start.x, dy=previous.y-start.y, dz=previous.z-start.z;
+            float follow=smooth((dx*dx+dy*dy+dz*dz)/.045f);
+            float u=1-weight;
+            var delta=previous.rotation().mul(start.rotation().conjugate());
+            var q=new Quaternionf().slerp(delta,u).mul(rotation());
+            var e=q.getEulerAnglesZYX(new Vector3f()).mul(180f/(float)Math.PI);
+            return new Pose(x+u*(dx+(start.x-x)*follow),y+u*(dy+(start.y-y)*follow),
+                    z+u*(dz+(start.z-z)*follow),e.z,e.y,e.x);
+        }
         Quaternionf rotation(){
             float rad=(float)Math.PI/180;
             return new Quaternionf().rotationZYX(angle*rad,pitch*rad,roll*rad);

@@ -5,6 +5,9 @@ import dev.apexduet.client.SupplyThirdPerson;
 import dev.apexduet.client.VantageAvatarHands;
 import dev.apexduet.client.VantageWhistleHands;
 import dev.apexduet.client.OctaneHands;
+import dev.apexduet.client.KunaiThirdPerson;
+import dev.apexduet.client.HeirloomThirdPerson;
+import dev.apexduet.client.HeroAvatarRenderer;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.layers.PlayerItemInHandLayer;
@@ -28,7 +31,10 @@ abstract class SupplyHeldLayer {
             boolean whistle=VantageWhistleHands.heldItem(model,state,arm,stack,collector,light);
             if(SupplyThirdPerson.heldItem(model,state,arm,stack,collector,light)
                     || VantageAvatarHands.heldItem(model,state,arm,stack,collector,light) || whistle
-                    || OctaneHands.heldItem(model,state,arm,stack,collector,light))ci.cancel();
+                    || HeirloomThirdPerson.heldItem(model,state,arm,stack,collector,light)
+                    || OctaneHands.heldItem(model,state,arm,stack,collector,light)
+                    || KunaiThirdPerson.heldItem(model,state,arm,stack,collector,light)
+                    || HeroAvatarRenderer.submitHeldItem(state,itemState,collector,arm,stack,light)) ci.cancel();
         }
     }
 }

@@ -2,6 +2,8 @@ package dev.apexduet.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.apexduet.Duet;
+import dev.apexduet.hero.HeroActionCatalog.Action;
+import dev.apexduet.hero.HeroActionCatalog.Weapon;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -21,17 +23,11 @@ import static dev.apexduet.client.Motion.Pose;
 public final class FoxBladeHands {
     private static LocalPlayer owner;
     private static Clip clip=Clip.IDLE;
-    private static SoundInstance sound,flameSound;
+    private static SoundInstance sound;
     private static final int LIGHT_CADENCE=10;
-    private static int start, lastLight=-100, lightWindow, swingStep, queuedLight;
+    private static int start, slot, lastLight=-100, lightWindow, swingStep, queuedLight;
     private static final FoxBladeCarry carry=new FoxBladeCarry();
-    private static boolean heavyHeld;
-    private static float flameCueAt=-1;
-    private static boolean flameCuePlayed;
-    // Match the new visible outward ignition and the single tip-to-hilt relight.
-    private static final float[] INSPECT_FLAME_CUES={.90f,1.79f};
-    private static int inspectFlameCue;
-    private static int idleFlameDelay=60;
+    private static boolean heavyHeld, stowing;
     private static java.lang.ref.WeakReference<LocalPlayer> previousDraw=new java.lang.ref.WeakReference<>(null);
     private static boolean litDraw;
     private static Pose entryRight,entryLeft,entryRightBlade,entryLeftBlade;
@@ -40,11 +36,11 @@ public final class FoxBladeHands {
         return p!=null && p.isAlive() && !p.isSpectator() && p.getMainHandItem().is(Duet.FOX_BLADES);
     }
     public static boolean sheathing(LocalPlayer p){
-        return p!=null&&owner==p&&clip==Clip.SHEATHE&&p.getMainHandItem().isEmpty()
+        return p!=null&&owner==p&&stowing&&clip==Clip.SHEATHE&&p.isAlive()&&!p.isSpectator()&&p.getMainHandItem().isEmpty()
                 &&age(p,0)<FoxBladeMotion.duration(Clip.SHEATHE);
     }
     public static boolean ownsView(LocalPlayer p){
-        return p!=null&&owner==p&&(clip==Clip.SHEATHE?sheathing(p):equipped(p));
+        return p!=null&&owner==p&&(!stowing&&equipped(p)&&slot==p.getInventory().getSelectedSlot()||sheathing(p));
     }
     private static void beginDraw(LocalPlayer p){
         carry.reset(p.onGround(),p.isCrouching());
@@ -58,12 +54,7 @@ public final class FoxBladeHands {
     }
     private static void stopSound(){
         if(sound!=null)Minecraft.getInstance().getSoundManager().stop(sound);
-        if(flameSound!=null)Minecraft.getInstance().getSoundManager().stop(flameSound);
-        sound=flameSound=null;flameCueAt=-1;flameCuePlayed=false;
-    }
-    private static SoundInstance sound(String suffix,float volume,float pitch){
-        return new SimpleSoundInstance(Duet.id("fox_blades."+suffix),SoundSource.PLAYERS,volume,pitch,
-                SoundInstance.createUnseededRandom(),false,0,SoundInstance.Attenuation.NONE,0,0,0,true);
+        sound=null;
     }
     private static boolean blockedByCast(Minecraft mc,LocalPlayer p){
         return busy(mc,p)||p.isSleeping();
@@ -74,7 +65,7 @@ public final class FoxBladeHands {
     static Pose sampleBlade(boolean right,float time){
         return FoxBladeMotion.bladeJoined(clip,right,right?entryRightBlade:entryLeftBlade,time);
     }
-    private static Pose displayed(boolean blade,boolean right,float t,LocalPlayer player,float partial){
+    static Pose displayed(boolean blade,boolean right,float t,LocalPlayer player,float partial){
         Pose pose=blade?sampleBlade(right,t):sampleWrist(right,t);
         if(clip==Clip.SHEATHE)return pose;
         float blend=clip==Clip.IDLE?1:Motion.smooth((t-FoxBladeMotion.duration(clip)+.10f)/.10f);
@@ -82,6 +73,42 @@ public final class FoxBladeHands {
         var offset=carry.at(right,partial,(player.tickCount+partial)*.05f);
         var shifted=blade?offset.blade(pose):offset.hand(pose);
         return blend>=1?shifted:blade?Pose.mixShortest(pose,shifted,blend):Pose.mix(pose,shifted,blend);
+    }
+    static HeirloomPoseClient.Track thirdPerson(LocalPlayer player,float partial){
+        if(!equipped(player))return null;
+        if(!ownsView(player))beginDraw(player);
+        return new HeirloomPoseClient.Track(Weapon.FOX_BLADES,clip.name(),0,start,age(player,partial));
+    }
+    static void demo(LocalPlayer player,Action action,int variant){
+        Clip next=switch(action){
+            case FIRST_DRAW -> Clip.DRAW;
+            case DRAW -> variant==0?Clip.DRAW:Clip.REDRAW;
+            case INSPECT,SPECIAL -> Clip.INSPECT;
+            case ATTACK -> switch(variant){case 0->Clip.SLASH_RIGHT;case 1->Clip.SLASH_LEFT;default->Clip.COMBO_FINISH;};
+            case HEAVY -> Clip.HEAVY;
+            case SHEATHE -> Clip.SHEATHE;
+            default -> null;
+        };
+        resetLights();
+        if(next!=null&&next.equip())litDraw=next==Clip.REDRAW;
+        if(next==Clip.SHEATHE)beginSheathe(player);
+        else if(next!=null)playInput(player,next,switch(next){
+            case DRAW,REDRAW -> "draw";case INSPECT -> "inspect";case HEAVY -> "heavy";
+            case SLASH_LEFT -> "swing_2";case COMBO_FINISH -> "swing_3";
+            default -> "swing_1";
+        });
+    }
+    static float demoDuration(Action action,int variant){
+        Clip clip=switch(action){
+            case FIRST_DRAW -> Clip.DRAW;
+            case DRAW -> variant==0?Clip.DRAW:Clip.REDRAW;
+            case INSPECT,SPECIAL -> Clip.INSPECT;
+            case ATTACK -> switch(variant){case 0->Clip.SLASH_RIGHT;case 1->Clip.SLASH_LEFT;default->Clip.COMBO_FINISH;};
+            case HEAVY -> Clip.HEAVY;
+            case SHEATHE -> Clip.SHEATHE;
+            default -> null;
+        };
+        return clip==null?0:FoxBladeMotion.duration(clip);
     }
     static FoxBladeVfx.Wrist bladeHistory(boolean right){
         Clip captured=clip;
@@ -105,19 +132,26 @@ public final class FoxBladeHands {
         Pose priorRightBlade=sameOwner?displayed(true,true,previous,p,partial):null;
         Pose priorLeftBlade=sameOwner?displayed(true,false,previous,p,partial):null;
         stopSound();
-        owner=p;clip=next;start=startTick;
-        idleFlameDelay=48;
+        owner=p;clip=next;start=startTick;stowing=false;slot=p.getInventory().getSelectedSlot();
+        int variant=strikeVariant(next);
+        if(variant>=0)HeirloomCombatClient.begin(p,Weapon.FOX_BLADES,
+                next==Clip.HEAVY?Action.HEAVY:Action.ATTACK,variant,startTick,0);
+        else HeirloomCombatClient.cancel(p,Weapon.FOX_BLADES);
         entryRight=next.equip()?null:priorRight;
         entryLeft=next.equip()?null:priorLeft;
         entryRightBlade=next.equip()?null:priorRightBlade;
         entryLeftBlade=next.equip()?null:priorLeftBlade;
-        sound=sound(suffix,.91f,1f);
+        sound=new SimpleSoundInstance(Duet.id("fox_blades."+suffix),SoundSource.PLAYERS,.91f,1f,
+                SoundInstance.createUnseededRandom(),false,0,SoundInstance.Attenuation.NONE,0,0,0,true);
         Minecraft.getInstance().getSoundManager().play(sound);
-        flameCueAt=next==Clip.INSPECT?.92f:next.equip()?.14f:
-                (next==Clip.SLASH_RIGHT||next==Clip.SLASH_LEFT||next==Clip.HEAVY||next==Clip.COMBO_FINISH)?.09f:-1f;
-        if(next==Clip.INSPECT)flameCueAt=-1;
-        inspectFlameCue=0;
-        flameCuePlayed=false;
+    }
+    static int strikeVariant(Clip next){
+        return switch(next){
+            case SLASH_RIGHT,HEAVY -> 0;
+            case SLASH_LEFT -> 1;
+            case COMBO_FINISH -> 2;
+            default -> -1;
+        };
     }
     private static void beginSheathe(LocalPlayer p){
         float t=age(p,0);
@@ -126,9 +160,6 @@ public final class FoxBladeHands {
         stopSound();owner=p;clip=Clip.SHEATHE;start=p.tickCount+1;
         entryRight=priorRight;entryLeft=priorLeft;
         entryRightBlade=priorRightBlade;entryLeftBlade=priorLeftBlade;
-        sound=sound("sheathe",.82f,.92f);
-        Minecraft.getInstance().getSoundManager().play(sound);
-        idleFlameDelay=0;
     }
     private static void resetLights(){
         lastLight=-100;lightWindow=0;swingStep=0;queuedLight=0;
@@ -164,7 +195,6 @@ public final class FoxBladeHands {
                 && !(hit.getEntity() instanceof Player)))return false;
         if(heavyHeld||clip==Clip.HEAVY&&owner==p&&age(p,0)<.60f)return true;
         heavyHeld=true;
-        if(mc.hitResult instanceof EntityHitResult hit)mc.gameMode.attack(p,hit.getEntity());
         p.swing(InteractionHand.MAIN_HAND,net.minecraft.world.item.component.SwingAnimation.DEFAULT,false);
         playInput(p,Clip.HEAVY,"heavy");
         resetLights();
@@ -173,12 +203,13 @@ public final class FoxBladeHands {
     static void tick(Minecraft mc){
         LocalPlayer p=mc.player;
         if(!equipped(p)){
-            if(owner==p&&p!=null&&p.isAlive()&&!p.isSpectator()){
+            if(owner==p&&p!=null&&p.isAlive()&&!p.isSpectator()&&p.getMainHandItem().isEmpty()&&!stowing){
                 if(clip!=Clip.SHEATHE)beginSheathe(p);
-                if(age(p,0)>=FoxBladeMotion.duration(Clip.SHEATHE)){
-                    stopSound();owner=null;clip=Clip.IDLE;clearEntry();
-                }
-            }else if(owner!=null){stopSound();owner=null;clip=Clip.IDLE;clearEntry();}
+                stowing=true;
+            }
+            if(owner!=null&&!sheathing(p)){
+                stopSound();owner=null;clip=Clip.IDLE;stowing=false;clearEntry();
+            }
             heavyHeld=false;resetLights();
             return;
         }
@@ -189,22 +220,11 @@ public final class FoxBladeHands {
             resetLights();
             return;
         }
-        if(flameCueAt>=0&&!flameCuePlayed&&age(p,0)>=flameCueAt){
-            flameCuePlayed=true;
-            flameSound=sound("fire",.62f,.96f);
-            mc.getSoundManager().play(flameSound);
-        }
-        if(clip==Clip.INSPECT&&inspectFlameCue<INSPECT_FLAME_CUES.length
-                &&age(p,0)>=INSPECT_FLAME_CUES[inspectFlameCue]){
-            int cue=inspectFlameCue++;
-            flameSound=sound("fire",cue==0?.54f:.36f,cue%2==0?1.04f:.88f);
-            mc.getSoundManager().play(flameSound);
-        }
         if(!ownsView(p))beginDraw(p);
         carry.tick((float)Math.hypot(p.getX()-p.xo,p.getZ()-p.zo),p.isSprinting(),p.isCrouching(),p.onGround());
         if(!p.getOffhandItem().isEmpty())resetLights();
         if(queuedLight>0&&p.tickCount-lastLight>=LIGHT_CADENCE){
-            // This queue drives the recorded poses only; vanilla already handled the input.
+            // Schedule contact when this queued swing actually starts.
             --queuedLight;
             startLight(p,p.tickCount);
         }
@@ -212,13 +232,6 @@ public final class FoxBladeHands {
             clip=Clip.IDLE;clearEntry();
             // Let the recorded decay finish; switching items or starting another clip stops it immediately.
         }
-        if(clip==Clip.IDLE){
-            if(--idleFlameDelay<=0){
-                flameSound=sound("fire",.20f,.82f+p.getRandom().nextFloat()*.24f);
-                mc.getSoundManager().play(flameSound);
-                idleFlameDelay=120+p.getRandom().nextInt(121);
-            }
-        }else idleFlameDelay=48;
     }
     public static boolean draw(PlayerRenderState state,PoseStack p,SubmitNodeCollector c,int light,float partial,boolean supportFree){
         var mc=Minecraft.getInstance();
@@ -240,7 +253,7 @@ public final class FoxBladeHands {
             }
             p.pushPose();
             if(mirror)p.scale(-1,1,1);
-            if(clip!=Clip.IDLE)FoxBladeEffects.trail(p,c,clip,right,time,litDraw);
+            if(clip!=Clip.IDLE)FoxBladeEffects.trail(p,c,clip,right,time);
             p.translate(blade.x(),blade.y(),blade.z());p.rotate(blade.rotation());
             float s=FoxBladeMotion.SCALE;p.scale(s,s,s);
             FoxBladeItemModel.submitBlade(p,c,light,right,clip,time,litDraw);

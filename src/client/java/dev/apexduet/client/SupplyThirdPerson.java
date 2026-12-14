@@ -18,7 +18,7 @@ import org.joml.Vector3f;
 public final class SupplyThirdPerson {
     private static final RenderStateDataKey<Pose> SUPPLY_POSE=RenderStateDataKey.create(()->"apexduet:supply_pose");
     private static final RenderStateDataKey<SupplyReserveClient.UseView> ACTIVE_USE=RenderStateDataKey.create(()->"apexduet:supply_in_use");
-    private static final float PALM_Y=8.8f/16f;
+    private static final float PALM_Y=10f/16f,PALM_Z=-1.55f/16f;
 
     private record Pose(SupplyHands.Frame frame,HumanoidArm active,boolean crouching,boolean slim,
                         Matrix4f toModel,Vector3f mainPalm,Vector3f secondPalm) {}
@@ -69,8 +69,8 @@ public final class SupplyThirdPerson {
         var basis=new Matrix4f().translation(0,.02f+crouch,.12f).scale(sign,-1,1);
         var main=basis.transformPosition(frame.main(),new Vector3f());
         var second=basis.transformPosition(frame.second(),new Vector3f());
-        float palmX=(slim?.5f:1f)/16f;
-        float length=(float)Math.hypot(PALM_Y,palmX);
+        float palmX=(slim?1.75f:2.75f)/16f;
+        float length=(float)Math.sqrt(PALM_Y*PALM_Y+palmX*palmX+PALM_Z*PALM_Z);
         float shoulderY=2f/16f+crouch;
         var a=new Vector3f(sign*5f/16f,shoulderY,0).sub(main);
         var b=new Vector3f(-sign*5f/16f,shoulderY,0).sub(second);
@@ -106,7 +106,7 @@ public final class SupplyThirdPerson {
 
     static void aim(ModelPart arm,HumanoidArm side,Vector3f target,boolean slim,float twist) {
         float sign=side==HumanoidArm.RIGHT?-1:1;
-        var palm=new Vector3f(sign*(slim?.5f:1f)/16f,PALM_Y,0).normalize();
+        var palm=new Vector3f(sign*(slim?1.75f:2.75f)/16f,PALM_Y,PALM_Z).normalize();
         var direction=new Vector3f(target).sub(arm.x/16f,arm.y/16f,arm.z/16f).normalize();
         var angles=new Quaternionf().rotationTo(palm,direction)
                 .rotateAxis((float)Math.toRadians(-sign*twist),palm).getEulerAnglesZYX(direction);

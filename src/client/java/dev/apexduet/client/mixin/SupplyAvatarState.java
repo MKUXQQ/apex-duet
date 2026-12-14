@@ -4,6 +4,9 @@ import dev.apexduet.client.SupplyThirdPerson;
 import dev.apexduet.client.VantageAvatarHands;
 import dev.apexduet.client.VantageWhistleHands;
 import dev.apexduet.client.OctaneHands;
+import dev.apexduet.client.HeroDemoActionClient;
+import dev.apexduet.client.KunaiThirdPerson;
+import dev.apexduet.client.HeirloomThirdPerson;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.world.entity.Avatar;
@@ -21,5 +24,8 @@ abstract class SupplyAvatarState {
         VantageAvatarHands.extract(avatar, state, partial);
         VantageWhistleHands.extract(avatar,state,partial);
         OctaneHands.extract(avatar,state,partial);
+        HeroDemoActionClient.extract(avatar,state,partial);
+        KunaiThirdPerson.extract(avatar,state,partial);
+        HeirloomThirdPerson.extract(avatar,state,partial);
     }
 }

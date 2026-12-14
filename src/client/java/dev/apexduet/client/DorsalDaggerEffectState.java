@@ -49,7 +49,8 @@ public record DorsalDaggerEffectState(
                 for(int i=0;i<3;i++){
                     float from=chargeStart+i*.65f;
                     float charge=smooth((t-from)/(start-.10f-from));
-                    float cooling=1-smooth((t-end)/.50f);
+                    float finish=DorsalDaggerMotion.duration(clip,variant);
+                    float cooling=1-smooth((t-end)/(finish-end));
                     energy[i]=mix(energy[i],.98f,charge*cooling);
                 }
                 beam=window(t,start,full,fade,end);
@@ -66,6 +67,21 @@ public record DorsalDaggerEffectState(
                         length=mix(.32f,length,extension);
                         radius=mix(.045f,radius,extension);
                     }
+                    // The long ray closes first. A compact luminous mouth remains
+                    // while the native hands finish lowering the opened dagger.
+                    float after=.12f*window(t,12.88f,13.04f,13.67f,14f);
+                    float close=smooth((t-12.91f)/.16f);
+                    beam=Math.max(beam,after);
+                    length=mix(length,.085f,close);
+                    radius=mix(radius,.033f,close);
+                }else{
+                    // The official forward inspect releases its head after the
+                    // short ray. This clock continues independently of the knife
+                    // returning to its grip; it is not another attached beam.
+                    float grow=smooth((t-7.53f)/1.62f);
+                    float burst=smooth((t-9.15f)/.58f);
+                    release=mix(.035f,.205f,grow)+.51f*burst;
+                    releaseAlpha=window(t,7.53f,7.83f,9.65f,10.766667f);
                 }
             }
         }

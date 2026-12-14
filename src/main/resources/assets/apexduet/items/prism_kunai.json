@@ -1,0 +1,8 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "apexduet:item/prism_kunai",
+    "model": {"type": "apexduet:prism_kunai"}
+  },
+  "hand_animation_on_swap": false
+}

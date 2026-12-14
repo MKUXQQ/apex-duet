@@ -22,6 +22,8 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
+import java.util.HashSet;
+import java.util.Set;
 
 
 public final class HeroClient {
@@ -33,13 +35,21 @@ public final class HeroClient {
     private static boolean wasActive, aiming, suppressUse, upgradeHeld, suppliesHeld;
     private static int drillStart = -32, ballStart = -32;
     private static int stimStart = -32, padStart = -32;
-    private static boolean jumpHeld;
+    private static boolean jumpHeld, pathfinderUseHeld, pathfinderZiplineRiding;
+    private static final Set<Integer> pathfinderZiplineRiders = new HashSet<>();
     private static final PadFlightCounter flight=new PadFlightCounter();
     static int airJumps(int tick){return flight.remaining(tick);}
+    static boolean pathfinderZiplineRiding() { return pathfinderZiplineRiding; }
+    static boolean pathfinderZiplineRiding(Player rider) {
+        return rider != null && pathfinderZiplineRiders.contains(rider.getId());
+    }
     static final int STIM_ANIMATION_TICKS = 14;
 
     static void init() {
         LegendVoiceClient.init();
+        HeroDemoActionClient.init();
+        KunaiRemoteActions.init();
+        HeirloomPoseClient.init();
         ApexHudCommands.init();
         // A new id prevents the previous default G in options.txt from overriding Z.
         tactical = key("tactical_drill", InputConstants.KEY_Z);
@@ -77,7 +87,7 @@ public final class HeroClient {
                     if (selectionSound!=null) mc.getSoundManager().play(selectionSound);
                 }
                 case HeroNetwork.UPGRADE_READY -> mc.player.sendOverlayMessage(
-                        Component.translatable("hero.apexduet.upgrade_ready",upgrade.getTranslatedKeyMessage()));
+                        Component.translatable("hero.apexduet.upgrade_ready"));
                 case HeroNetwork.CAST_DRILL, HeroNetwork.CAST_BALL -> {
                     DuetClient.stopInspect();
                     aiming = false;
@@ -90,6 +100,25 @@ public final class HeroClient {
                     if (packet.code() == HeroNetwork.CAST_STIM) { OctanePov.interruptInspect(); stimStart = mc.player.tickCount; }
                     else padStart = mc.player.tickCount;
                 }
+                case HeroNetwork.CAST_PATHFINDER_GRAPPLE -> {
+                    DuetClient.stopInspect();
+                    aiming=false;
+                    LegendVoiceClient.playAbility(mc, HeroState.PATHFINDER, false);
+                }
+                case HeroNetwork.CAST_PATHFINDER_ZIPLINE -> {
+                    DuetClient.stopInspect();
+                    aiming=false;
+                }
+                case HeroNetwork.PATHFINDER_ZIPLINE_RIDE_START -> {
+                    PathfinderAudioClient.startZiplineLoop(packet.arg());
+                    pathfinderZiplineRiders.add(packet.arg());
+                    if (packet.arg() == mc.player.getId()) pathfinderZiplineRiding = true;
+                }
+                case HeroNetwork.PATHFINDER_ZIPLINE_RIDE_STOP -> {
+                    PathfinderAudioClient.stopZiplineLoop(packet.arg());
+                    pathfinderZiplineRiders.remove(packet.arg());
+                    if (packet.arg() == mc.player.getId()) pathfinderZiplineRiding = false;
+                }
                 case HeroNetwork.PAD_FLIGHT -> {flight.start(packet.arg(),mc.player.tickCount);jumpHeld=mc.options.keyJump.isDown();}
                 case HeroNetwork.PAD_FLIGHT_REMAINING -> flight.update(packet.arg());
                 case HeroNetwork.CAST_TACTICAL -> LegendVoiceClient.playAbility(mc, packet.arg(), false);
@@ -97,6 +126,7 @@ public final class HeroClient {
             }
         });
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            HeroAnimationAssets.tickGaits(mc);
             context(mc);
             if(!usable(mc))flight.clear();
             boolean active = usable(mc) && Heroes.state(mc.player).active();
@@ -111,9 +141,11 @@ public final class HeroClient {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> {
             if (selectionSound != null) mc.getSoundManager().stop(selectionSound);
             selectionSound = null;
+            PathfinderAudioClient.stopAll();
             level = null;
             player = null;
-            flight.clear();jumpHeld=false;
+            flight.clear();jumpHeld=false;pathfinderZiplineRiding=false;pathfinderZiplineRiders.clear();
+            pathfinderUseHeld=mc.options.keyUse.isDown();
             reset();
             VantageOverlay.clear();
         });
@@ -138,7 +170,7 @@ public final class HeroClient {
 
     private static void context(Minecraft mc) {
         if (level != mc.level || player != mc.player) {
-            flight.clear();jumpHeld=false;
+            flight.clear();jumpHeld=false;pathfinderZiplineRiding=false;pathfinderZiplineRiders.clear();pathfinderUseHeld=false;
             reset();
             VantageOverlay.changeLevel(mc.level);
             level = mc.level;
@@ -170,8 +202,14 @@ public final class HeroClient {
 
     static void input(Minecraft mc) {
         context(mc);
+        boolean use = mc.options.keyUse.isDown();
+        boolean usePressed = use && !pathfinderUseHeld;
+        pathfinderUseHeld = use;
         boolean jump=mc.options.keyJump.isDown();
-        if (jump && !jumpHeld && usable(mc) && inGame(mc) && flight.remaining(mc.player.tickCount)>0 && !mc.player.onGround()) send(HeroNetwork.PAD_AIR_JUMP);
+        if (jump && !jumpHeld && usable(mc) && inGame(mc)) {
+            if (pathfinderZiplineRiding || Heroes.state(mc.player).pathfinder()) send(HeroNetwork.PATHFINDER_SUPER_GRAPPLE);
+            else if (flight.remaining(mc.player.tickCount)>0 && !mc.player.onGround()) send(HeroNetwork.PAD_AIR_JUMP);
+        }
         jumpHeld=jump;
         boolean drill = press(tactical), ball = press(ultimate);
         boolean perks = press(upgrade) && !upgradeHeld, meds = press(supplies) && !suppliesHeld;
@@ -179,6 +217,10 @@ public final class HeroClient {
         suppliesHeld = supplies.isDown();
         if (!usable(mc) || !inGame(mc)) { aiming = false; HudChoices.close(); return; }
         var state = Heroes.state(mc.player);
+        if (usePressed && !HudChoices.active() && !SupplyReserveClient.active() && nearZipline(mc)) {
+            send(HeroNetwork.PATHFINDER_ZIPLINE_GRAB);
+            suppressUse = true;
+        }
         if (meds) {
             aiming = false;
             if (SupplyReserveClient.active()) {
@@ -214,6 +256,12 @@ public final class HeroClient {
             if (drill && octane.canStim(now))
                 send(HeroNetwork.STIM);
             if (ball && octane.charges(now)>0) send(HeroNetwork.JUMP_PAD);
+            return;
+        }
+        if (state.pathfinder()) {
+            aiming=false;
+            if (drill) send(HeroNetwork.PATHFINDER_GRAPPLE);
+            if (ball) send(HeroNetwork.PATHFINDER_ZIPLINE);
             return;
         }
         if (drill && state.drillCount(now) > 0) aiming = true;
@@ -252,12 +300,18 @@ public final class HeroClient {
     }
 
     public static boolean blockUse() {
+        Minecraft mc = Minecraft.getInstance();
+        if (usable(mc) && mc.options.keyUse.isDown() && nearZipline(mc)) return true;
         if (HudChoices.active()) return true;
         if (aiming) {
             aiming = false;
             suppressUse = true;
         }
         return suppressUse || VantageClient.blockUse();
+    }
+
+    private static boolean nearZipline(Minecraft mc) {
+        return PathfinderCableClient.canGrabZipline(mc.player);
     }
 
     public static float castAge(boolean ball, float partial) {

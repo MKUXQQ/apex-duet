@@ -57,7 +57,11 @@ public final class OctaneAbilities {
         long t=p.level().getGameTime();var s=state(p);var h=Heroes.state(p);
         if(!stim){
             if(s.charges(t)==0||!OctanePadField.deploy(p,t))return;
-            set(p,s.spentPad(t));HeroNetwork.tell(p,HeroNetwork.CAST_PAD,0);HeroNetwork.tell(p,HeroNetwork.CAST_SUPER,HeroState.OCTANE);return;
+            set(p,s.spentPad(t));
+            HeroModelPreference.recordAction(p,HeroModelPreference.ACTION_ULTIMATE,t);
+            HeroNetwork.tell(p,HeroNetwork.CAST_PAD,0);
+            HeroNetwork.tell(p,HeroNetwork.CAST_SUPER,HeroState.OCTANE);
+            return;
         }
         if(!s.canStim(t))return;
         boolean surge=s.stimUntil>t;
@@ -70,6 +74,7 @@ public final class OctaneAbilities {
             damaged(p);
         }
         set(p,new State(t+duration,t+STIM_COOLDOWN,s.padReady,s.reserve,surge?t+duration:0,surge?t+SURGE_COOLDOWN:s.surgeReady));
+        HeroModelPreference.recordAction(p,HeroModelPreference.ACTION_ABILITY,t);
         apply(p,true);HeroNetwork.tell(p,HeroNetwork.CAST_STIM,surge?1:0);
         (surge ? OctaneAudio.SURGE : OctaneAudio.STIM).on(p);
         withdrawals.put(p,new Withdrawal(p.level(),t+duration,surge ? OctaneAudio.SURGE_END : OctaneAudio.STIM_END));

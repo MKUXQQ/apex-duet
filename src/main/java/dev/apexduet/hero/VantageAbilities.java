@@ -187,7 +187,10 @@ public final class VantageAbilities {
             s.scout = VantageState.Scout.EMPTY;
         }
         s.slot = slot;
-        if (s.echo.tick(now)) ((AttachmentTarget)p).setAttached(RELOCATION, now + TACTICAL_TICKS);
+        if (s.echo.tick(now)) {
+            ((AttachmentTarget)p).setAttached(RELOCATION, now + TACTICAL_TICKS);
+            HeroModelPreference.recordAction(p, HeroModelPreference.ACTION_ABILITY, now);
+        }
         s.hits.values().removeIf(hit -> !hit.active(s, now));
         if (s.shield < 15 && now >= s.shieldRegens) s.shield = Math.min(15, s.shield + .25f);
         boolean scan = s.scope.ads() && (now + p.getId()) % 4 == 0;
@@ -246,11 +249,14 @@ public final class VantageAbilities {
             }
             case RECALL -> s.echo.recall();
             case PLACE -> {
-                if (!p.isSleeping() && s.echo.place()) HeroNetwork.tell(p, HeroNetwork.CAST_TACTICAL, HeroState.VANTAGE);
+                if (!p.isSleeping() && s.echo.place()) {
+                    HeroNetwork.tell(p, HeroNetwork.CAST_TACTICAL, HeroState.VANTAGE);
+                }
             }
             case LAUNCH -> {
-                if (s.echo.requestLaunch(now, ((AttachmentTarget)p).getAttachedOrElse(RELOCATION, 0L)))
+                if (s.echo.requestLaunch(now, ((AttachmentTarget)p).getAttachedOrElse(RELOCATION, 0L))) {
                     HeroNetwork.tell(p, HeroNetwork.CAST_TACTICAL, HeroState.VANTAGE);
+                }
             }
             case DOUBLE_JUMP -> s.echo.doubleJump(now);
             case RIFLE -> {
@@ -261,6 +267,7 @@ public final class VantageAbilities {
                 s.slot = p.getInventory().getSelectedSlot();
                 if (s.scope.rifle()) {
                     VantageAudio.RIFLE_DRAW.play(p);
+                    HeroModelPreference.recordAction(p, HeroModelPreference.ACTION_ULTIMATE, now);
                     HeroNetwork.tell(p, HeroNetwork.CAST_SUPER, HeroState.VANTAGE);
                 }
                 else VantageAudio.RIFLE_HOLSTER.play(p);

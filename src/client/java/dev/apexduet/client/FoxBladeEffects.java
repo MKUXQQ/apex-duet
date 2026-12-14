@@ -1,34 +1,35 @@
 package dev.apexduet.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import static dev.apexduet.client.FoxBladeMotion.Clip;
 
-/** Routes fox-blade aura and swing effects through animated video-shaped textures. */
+/** Single textured pass for the reference-matched blade surfaces and motion trails. */
 final class FoxBladeEffects {
-    static void trail(PoseStack stack, SubmitNodeCollector out, Clip clip,
-                      boolean right, float time) {
-        trail(stack, out, clip, right, time, false);
+    private static float clock() {
+        var mc = Minecraft.getInstance();
+        return mc.level == null ? 0 : (mc.level.getGameTime()
+                + mc.getDeltaTracker().getGameTimeDeltaPartialTick(false)) * .05f;
     }
 
-    static void trail(PoseStack stack, SubmitNodeCollector out, Clip clip,
-                      boolean right, float time, boolean litDraw) {
-        if (clip == Clip.SHEATHE || clip == Clip.IDLE
-                || clip == Clip.SLASH_RIGHT && !right
-                || clip == Clip.SLASH_LEFT && right
-                || clip == Clip.COMBO_FINISH && !right) return;
-        FoxBladeTextureFx.trail(stack, out, clip, right, time,
-                FoxBladeHands.bladeHistory(right));
+    static void trail(PoseStack stack, SubmitNodeCollector out, Clip clip, boolean right, float time) {
+        trail(stack, out, clip, right, time, FoxBladeHands.bladeHistory(right));
     }
 
-    static void aura(PoseStack stack, SubmitNodeCollector out, Clip clip,
-                     boolean right, float time) {
+    static void trail(PoseStack stack, SubmitNodeCollector out, Clip clip, boolean right,
+                      float time, FoxBladeVfx.Wrist history) {
+        FoxBladeTextureFx.trail(stack, out, clip, right, time, history);
+    }
+
+    static void aura(PoseStack stack, SubmitNodeCollector out, Clip clip, boolean right, float time) {
         aura(stack, out, clip, right, time, false);
     }
 
-    static void aura(PoseStack stack, SubmitNodeCollector out, Clip clip,
-                     boolean right, float time, boolean litDraw) {
-        FoxBladeTextureFx.aura(stack, out, clip, right, time, litDraw);
+    static void aura(PoseStack stack, SubmitNodeCollector out, Clip clip, boolean right,
+                     float time, boolean litDraw) {
+        float phase = clip == Clip.IDLE ? clock() : time;
+        FoxBladeTextureFx.aura(stack, out, clip, right, phase, litDraw);
     }
 
     private FoxBladeEffects() {}

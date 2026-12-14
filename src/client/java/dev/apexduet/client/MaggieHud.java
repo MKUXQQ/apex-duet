@@ -17,6 +17,8 @@ import net.minecraft.resources.Identifier;
 final class MaggieHud {
     private static final Identifier DRILL = Duet.id("textures/gui/riot_drill.png");
     private static final Identifier BALL = Duet.id("textures/gui/wrecking_ball.png");
+    private static final Identifier PATHFINDER_GRAPPLE = Duet.id("textures/gui/pathfinder_grapple.png");
+    private static final Identifier PATHFINDER_ZIPLINE = Duet.id("textures/gui/pathfinder_zipline.png");
     private static final Identifier STIM = Duet.id("textures/gui/octane_stim.png"), PAD = Duet.id("textures/gui/octane_pad.png");
     private static final Identifier ECHO = Duet.id("textures/gui/vantage_tactical.png"), RIFLE=Duet.id("textures/gui/vantage_ultimate.png");
     private static final Identifier TACTICAL_PLATE = Duet.id("textures/gui/tactical_plate.png");
@@ -37,8 +39,16 @@ final class MaggieHud {
         long now = mc.level.getGameTime();
         int count = state.drillCount(now), max = state.purple() == 2 ? 2 : 1;
         long drillLeft = count == max ? 0 : count == 0 ? state.nextDrill() - now : Math.max(state.drillAt(), state.spareAt()) - now;
-        long ballLeft = Math.max(0L, state.ballAt() - now);
+        long ballLeft = state.pathfinder()?Math.max(0L,state.pathfinderZiplineNextAt(now)-now):Math.max(0L,state.ballAt()-now);
+        Identifier tacticalIcon=state.octane()?STIM:state.vantage()?ECHO:state.pathfinder()?PATHFINDER_GRAPPLE:DRILL;
+        Identifier ultimateIcon=state.octane()?PAD:state.vantage()?RIFLE:state.pathfinder()?PATHFINDER_ZIPLINE:BALL;
+        int tacticalCooldown=state.octane()?OctaneAbilities.STIM_COOLDOWN:state.vantage()?VantageAbilities.TAC_TICKS:
+                state.pathfinder()?HeroState.PATHFINDER_TACTICAL:HeroState.TACTICAL;
         var vantage=state.vantage()?VantageAbilities.state(mc.player):null;
+        if (state.pathfinder()) {
+            count=state.pathfinderGrappleCount(now); max=2;
+            drillLeft=Math.max(0,state.pathfinderGrappleNextAt(now)-now);
+        }
         if (vantage!=null) {
             drillLeft=Math.max(0,vantage.tacticalAt()-now); max=1; count=drillLeft==0?1:0;
             ballLeft=Math.max(0,vantage.nextRound()-now);
@@ -57,14 +67,16 @@ final class MaggieHud {
         g.pose().scale(scale, scale);
         EvoHud.draw(g, mc, state);
         g.pose().translate(EvoHud.WIDTH + 5, EvoHud.HEIGHT - 46);
-        tactical(g, mc.font, count, max, drillLeft, state.octane()?STIM:vantage!=null?ECHO:DRILL,
-                state.octane()?OctaneAbilities.STIM_COOLDOWN:vantage!=null?VantageAbilities.TAC_TICKS:HeroState.TACTICAL);
+        tactical(g, mc.font, count, max, drillLeft, tacticalIcon,tacticalCooldown);
         g.pose().popMatrix();
 
         g.pose().pushMatrix();
         g.pose().translate(layout.ultimateX(), layout.ultimateBottom() - 63 * scale);
         g.pose().scale(scale, scale);
-        ultimate(g, mc.font, ballLeft,state.octane()?OctaneAbilities.state(mc.player).charges(now):vantage==null?-1:vantage.ammo(now),state.octane());
+        int ultimateCharges=state.pathfinder()?state.pathfinderZiplineCount(now)
+                :state.octane()?OctaneAbilities.state(mc.player).charges(now):vantage==null?-1:vantage.ammo(now);
+        int ultimateMax=state.pathfinder()?(state.pathfinderPurple()==2?2:1):state.octane()?2:VantageAbilities.MAX_AMMO;
+        ultimate(g, mc.font, ballLeft,ultimateCharges,state.octane(),ultimateIcon,state.pathfinder(),ultimateMax);
         g.pose().popMatrix();
         if (!HeroClient.aiming()) return;
         int cx = w / 2, cy = h / 2;
@@ -84,7 +96,8 @@ final class MaggieHud {
 
     private static void tactical(GuiGraphicsExtractor g, Font f, int count, int max, long left, Identifier icon, int cooldown) {
         g.blit(TACTICAL_PLATE, 0, 0, 49, 46, 0, 1, 0, 1);
-        g.blit(icon, 10, 3, 37, 30, 0, 1, 0, 1);
+        if (icon==PATHFINDER_GRAPPLE) PathfinderGameIcons.draw(g,"grapple",10,3,27);
+        else if (icon!=null) g.blit(icon, 10, 3, 37, 30, 0, 1, 0, 1);
         if (max == 2) {
             String charges = label("charges", count, max);
             g.fill(26, 1, 45, 11, 0xec27282c);
@@ -100,13 +113,15 @@ final class MaggieHud {
         chargeLine(g, 7, 41, 35, remainingFraction(left, cooldown), AMBER);
     }
 
-    private static void ultimate(GuiGraphicsExtractor g, Font f, long left, int rounds, boolean octane) {
+    private static void ultimate(GuiGraphicsExtractor g, Font f, long left, int rounds, boolean octane,Identifier icon,boolean pathfinder,int maxCharges) {
         g.blit(ULTIMATE_PLATE, 0, 0, 64, 63, 0, 1, 0, 1);
-        g.blit(octane?PAD:rounds>=0?RIFLE:BALL, 15, 7, 49, 41, 0, 1, 0, 1);
-        float fill = remainingFraction(left, octane?OctaneAbilities.PAD_COOLDOWN:rounds>=0?VantageAbilities.ROUND_TICKS:HeroState.ULTIMATE);
+        Identifier shownIcon=octane?PAD:pathfinder?icon:rounds>=0?RIFLE:icon;
+        if (pathfinder) PathfinderGameIcons.draw(g,"zipline",15,7,34);
+        else if (shownIcon!=null) g.blit(shownIcon, 15, 7, 49, 41, 0, 1, 0, 1);
+        float fill = remainingFraction(left, octane?OctaneAbilities.PAD_COOLDOWN:pathfinder?HeroState.ULTIMATE:rounds>=0?VantageAbilities.ROUND_TICKS:HeroState.ULTIMATE);
         if (rounds>=0) {
             g.fill(14,30,50,43,0xe929292b);
-            EvoHud.fitted(g,f,rounds+" / "+(octane?2:VantageAbilities.MAX_AMMO),32,32,34,1f,rounds==0?AMBER:TEXT,true);
+            EvoHud.fitted(g,f,rounds+" / "+maxCharges,32,32,34,1f,rounds==0?AMBER:TEXT,true);
         } else if (left > 0) {
             g.fill(13, 28, 51, 40, 0xe929292b);
             EvoHud.fitted(g, f, (int)(100 * fill) + "%", 32, 30, 34, 1f, TEXT, true);

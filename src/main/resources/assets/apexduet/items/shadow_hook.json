@@ -1,0 +1,8 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "apexduet:item/shadow_hook",
+    "model": {"type": "apexduet:shadow_hook"}
+  },
+  "hand_animation_on_swap": false
+}

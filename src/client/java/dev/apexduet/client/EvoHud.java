@@ -23,8 +23,13 @@ final class EvoHud {
                 : Component.translatable("hero.apexduet.evo_next", s.remaining())).getString();
         fitted(g, f, progress, 42, 10, 113, 1.13f, WHITE, false);
         {
-            talent(g, legend.talentGlyphs, 180, 2, s.blue(), s.pendingTier());
-            talent(g, legend.talentGlyphs, 209, 3, s.purple(), s.pendingTier());
+            if (legend==Legend.PATHFINDER) {
+                pathfinderTalent(g,180,2,s.pathfinderBlue());
+                pathfinderTalent(g,209,3,s.pathfinderPurple());
+            } else {
+                talent(g, legend.talentGlyphs, 180, 2, s.blue(), s.pendingTier());
+                talent(g, legend.talentGlyphs, 209, 3, s.purple(), s.pendingTier());
+            }
         }
         fitted(g, f, mc.player.getName().getString(), 97, 29, 133, 1.12f, WHITE, false);
 
@@ -53,6 +58,14 @@ final class EvoHud {
     private static void talent(GuiGraphicsExtractor g, Identifier glyphs, int center, int tier, int picked, int pending) {
         int glyph = picked == 0 ? (tier == pending ? tier - 1 : 0) : (tier == 2 ? 2 : 4) + picked;
         g.blit(glyphs, center - 8, 6, center + 8, 22, glyph / 7f, (glyph + 1) / 7f, 0, 1);
+    }
+
+    private static void pathfinderTalent(GuiGraphicsExtractor g,int center,int tier,int choice) {
+        if (choice==0) return;
+        String icon=tier==2
+                ? choice==1?"pathfinder_field_research":"pathfinder_ringmaster"
+                : choice==1?"pathfinder_landing_gear":"pathfinder_feeling_zippy";
+        PathfinderGameIcons.draw(g,icon.substring("pathfinder_".length()),center-8,6,16);
     }
 
     static void fitted(GuiGraphicsExtractor g, Font font, String value, int x, int y,

@@ -1,0 +1,13 @@
+{
+  "textures": {"particle": "apexduet:item/prism_kunai"},
+  "gui_light": "front",
+  "display": {
+    "gui": {"rotation": [0, -9, -45], "translation": [-1.78, -1.8, 0], "scale": [2.84, 2.84, 2.84]},
+    "ground": {"rotation": [90, 0, -16], "translation": [0, 2.4, 0], "scale": [1.08, 1.08, 1.08]},
+    "fixed": {"rotation": [0, 180, -22], "translation": [0.55, -1.5, 0], "scale": [1.86, 1.86, 1.86]},
+    "thirdperson_righthand": {"rotation": [0, 90, 25], "translation": [0, 0.7, -1.85]},
+    "thirdperson_lefthand": {"rotation": [0, 90, 25], "translation": [0, 0.7, -1.85]},
+    "firstperson_righthand": {"rotation": [0, 25, 20], "translation": [0, 1, -2]},
+    "firstperson_lefthand": {"rotation": [0, 25, 20], "translation": [0, 1, -2]}
+  }
+}

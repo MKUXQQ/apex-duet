@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
+import dev.apexduet.Duet;
 import java.util.function.Consumer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.special.NoDataSpecialModelRenderer;
@@ -18,8 +19,7 @@ public record FoxBladeItemModel(String blade) implements NoDataSpecialModelRende
             LEFT=new Mesh("fox_blades_left","fox_blades");
     static void submitBlade(PoseStack p,SubmitNodeCollector c,int light,boolean right,
                             FoxBladeMotion.Clip clip,float t,boolean litDraw){
-        Mesh mesh=right?RIGHT:LEFT;
-        mesh.submit(p,c,light,OverlayTexture.NO_OVERLAY);
+        (right?RIGHT:LEFT).submit(p,c,light,OverlayTexture.NO_OVERLAY);
     }
     public record Definition(String blade) implements SpecialModelRenderer.Unbaked<Void> {
         public static final MapCodec<Definition> CODEC=Codec.STRING.optionalFieldOf("blade","pair").xmap(Definition::new,Definition::blade);

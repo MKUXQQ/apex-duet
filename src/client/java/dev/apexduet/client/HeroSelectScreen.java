@@ -11,7 +11,6 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
@@ -22,6 +21,10 @@ public final class HeroSelectScreen extends Screen {
         MAGGIE(HeroState.MAGGIE,3,HeroNetwork.SELECT,"maggie","assault","mad_maggie",
                 new String[]{"passive","drill","ball"},new String[]{null,"riot_drill","wrecking_ball"},
                 new String[]{"gunrunning","fire_ball","big_drill","drillslinger"},""),
+        PATHFINDER(HeroState.PATHFINDER,5,HeroNetwork.SELECT_PATHFINDER,"pathfinder","skirmisher","pathfinder_portrait",
+                new String[]{"pathfinder_passive","pathfinder_grapple","pathfinder_zipline"},
+                new String[]{"pathfinder_passive","pathfinder_grapple","pathfinder_zipline"},
+                new String[]{"field_research","ringmaster","landing_gear","feeling_zippy"},""),
         VANTAGE(HeroState.VANTAGE,16,HeroNetwork.SELECT_VANTAGE,"vantage","recon","vantage",
                 new String[]{"spotters_lens","echo_relocation","snipers_mark"},
                 new String[]{"vantage_lens","vantage_tactical","vantage_ultimate"},
@@ -38,23 +41,43 @@ public final class HeroSelectScreen extends Screen {
         Legend(int id,int rosterIndex,int selectAction,String hero,String role,String image,
                String[] abilities,String[] icons,String[] perks,String suffix) {
             this.id=id; this.rosterIndex=rosterIndex; this.selectAction=selectAction;
-            this.heroName=tr(hero); this.category=tr("class."+role); this.portrait=gui(image);
+            this.heroName=tr(hero); this.category=tr("class."+role); this.portrait=image==null?null:gui(image);
             this.abilities=abilities; this.perks=perks; this.perkIcons=gui("perk_icons"+suffix);
-            this.talentGlyphs=gui("hud_talents"+suffix); this.plate=gui("evo_plate"+suffix);
+            this.talentGlyphs=gui("hud_talents"+suffix);
+            this.plate=gui("evo_plate"+(id==HeroState.PATHFINDER?"_pathfinder":suffix));
             for(int i=0;i<icons.length;i++) if(icons[i]!=null) this.abilityIcons[i]=gui(icons[i]);
         }
         private static Identifier gui(String path) { return Duet.id("textures/gui/"+path+".png"); }
         static Legend forRoster(int index) {
-            if(index==MAGGIE.rosterIndex) return MAGGIE;
-            if(index==VANTAGE.rosterIndex) return VANTAGE;
-            return index==OCTANE.rosterIndex ? OCTANE : null;
+            for (Legend legend : values()) if (legend.rosterIndex==index) return legend;
+            return null;
         }
-        static Legend current(HeroState state) { return state.octane()?OCTANE:state.vantage()?VANTAGE:MAGGIE; }
+        static Legend forId(int id) {
+            for (Legend legend : values()) if (legend.id==id) return legend;
+            return null;
+        }
+        static Legend current(HeroState state) { return forId(state.legend()); }
+        void drawPortrait(GuiGraphicsExtractor g,int left,int top,int right,int bottom) {
+            if (portrait!=null) g.blit(portrait,left,top,right,bottom,0,1,0,1);
+            else LegendRosterScreen.drawPortrait(g,rosterIndex,left,top,right,bottom);
+        }
         int choice(HeroState state,boolean purple) {
-            return this==VANTAGE ? (purple?state.vantagePurple():state.vantageBlue())
+            return this==PATHFINDER ? (purple?state.pathfinderPurple():state.pathfinderBlue())
+                    : this==VANTAGE ? (purple?state.vantagePurple():state.vantageBlue())
                     : this==MAGGIE ? (purple?state.maggiePurple():state.maggieBlue()) : (purple?state.octanePurple():state.octaneBlue());
         }
         void perkIcon(GuiGraphicsExtractor g,int index,int left,int top,int size) {
+            if (this==PATHFINDER) {
+                String icon=switch(index) {
+                    case 0 -> "pathfinder_field_research";
+                    case 1 -> "pathfinder_ringmaster";
+                    case 2 -> "pathfinder_landing_gear";
+                    case 3 -> "pathfinder_feeling_zippy";
+                    default -> null;
+                };
+                if (icon!=null) PathfinderGameIcons.draw(g,icon.substring("pathfinder_".length()),left,top,size);
+                return;
+            }
             g.blit(perkIcons,left,top,left+size,top+size,index*.25f,(index+1)*.25f,0,1);
         }
     }
@@ -88,7 +111,7 @@ public final class HeroSelectScreen extends Screen {
             hero=tile(x+8,bodyTop,portrait,portraitHeight,legend.heroName,Kind.HERO,0,b->toggleHero());
 
             int abilityH=Math.clamp((innerHeight-52)/3,18,38);
-            for (int i=0;i<3;i++) {
+            for (int i=0;i<legend.abilities.length;i++) {
                 final int index=i;
                 int left=body+i*(areaW+3)/3, end=body+(i+1)*(areaW+3)/3-3;
                 var b=tile(left,bodyTop,end-left,abilityH,tr(legend.abilities[i]),Kind.ABILITY,i,ignored->{
@@ -110,7 +133,7 @@ public final class HeroSelectScreen extends Screen {
         }
         int actionW=actionWidth();
         action=tile(right-50-actionW,y+4,actionW,17,tr("select"),Kind.ACTION,0,b->toggleHero());
-        tile(right-46,y+4,46,17,CommonComponents.GUI_BACK,Kind.BACK,0,b->onClose());
+        tile(right-46,y+4,46,17,Component.translatable("gui.apexduet.back"),Kind.BACK,0,b->onClose());
         refresh(true);
     }
 
@@ -221,7 +244,7 @@ public final class HeroSelectScreen extends Screen {
         if (statusW>0) {
             int tx=right-sw;
             if (choice==0 && !unlocked(purple) && state.evo()<threshold) {
-                String number=threshold+" EVO";
+                String number=threshold+" 进化点";
                 int nx=tx-font.width(number)-6;
                 if (nx>body+font.width(title)+12) g.text(font,number,nx,ty,MUTED,false);
             }
@@ -236,7 +259,9 @@ public final class HeroSelectScreen extends Screen {
     }
     private void icon(GuiGraphicsExtractor g,int i,int left,int top,int size) {
         if (legend.abilityIcons[i]!=null) {
-            g.blit(legend.abilityIcons[i],left,top,left+size,top+size,0,1,0,1);
+            if (legend==Legend.PATHFINDER) PathfinderGameIcons.draw(g,
+                    switch(i) { case 0 -> "passive"; case 1 -> "grapple"; default -> "zipline"; },left,top,size);
+            else g.blit(legend.abilityIcons[i],left,top,left+size,top+size,0,1,0,1);
             return;
         }
         int m=size/2,t=Math.max(1,size/9),a=Math.max(2,size/5),cx=left+m,cy=top+m;
@@ -259,7 +284,7 @@ public final class HeroSelectScreen extends Screen {
             g.fill(x,y,x+w,y+h,hot?0xFF39423E:chosen?0xFF353D3B:0xFF29302F);
             if (kind==Kind.HERO) {
                 int s=Math.min(w-4,h-29), imageX=x+(w-s)/2;
-                g.blit(legend.portrait,imageX,y+2,imageX+s,y+2+s,0,1,0,1);
+                legend.drawPortrait(g,imageX,y+2,imageX+s,y+2+s);
                 if (state.legend()==legend.id && font.width(ACTIVE)<w-12) {
                     g.fill(x+4,y+4,x+10+font.width(ACTIVE),y+16,0xE51F3930);
                     g.text(font,ACTIVE,x+7,y+6,GREEN,false);

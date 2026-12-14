@@ -44,8 +44,8 @@ public final class FoxCombatFxClient {
 
     public static void init() {
         if (film != null) return;
-        film = material("fox_combat_film", "fox_swing_flow", "FOX_SWING", BlendFunction.TRANSLUCENT);
-        light = material("fox_combat_light", "fox_edge_flow", "FOX_EDGE", BlendFunction.LIGHTNING);
+        film = material("fox_combat_film", "FOX_INK", BlendFunction.TRANSLUCENT);
+        light = material("fox_combat_light", "FOX_LIGHT", BlendFunction.LIGHTNING);
         ClientPlayNetworking.registerGlobalReceiver(Packet.TYPE, (packet, context) -> {
             ClientLevel level = context.client().level;
             if (level == null || !level.dimension().identifier().equals(packet.dimension())
@@ -86,20 +86,20 @@ public final class FoxCombatFxClient {
         });
     }
 
-    private static RenderType material(String name, String texture, String define, BlendFunction blend) {
+    private static RenderType material(String name, String define, BlendFunction blend) {
         var pipeline = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET,
                         RenderPipelines.MATRICES_FOG_SNIPPET)
                 .withLocation(Duet.id("pipeline/" + name))
                 .withVertexShader(Duet.id("core/fox_blade_texture"))
-                .withFragmentShader(Duet.id("core/fox_blade_texture"))
-                .withShaderDefine(define).withShaderDefine("FOX_COMBAT")
+                .withFragmentShader(Duet.id("core/fox_combat"))
+                .withShaderDefine(define)
                 .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
                 .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR)
                 .withPrimitiveTopology(PrimitiveTopology.QUADS)
                 .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
                 .withColorTargetState(new ColorTargetState(blend)).withCull(false).build());
         return dev.apexduet.client.mixin.RenderTypeInvoker.apexduet$create(name, RenderSetup.builder(pipeline)
-                .withTexture("Sampler0", Duet.id("textures/item/" + texture + ".png"))
+                .withTexture("Sampler0", Duet.id("textures/item/fox_combat.png"))
                 .sortOnUpload().createRenderSetup());
     }
 
@@ -133,59 +133,33 @@ public final class FoxCombatFxClient {
             double depth = ray.dot(forward);
             if (ray.lengthSqr() > RANGE_SQUARED || depth < .08) continue;
             double radial = Math.hypot(ray.dot(right), ray.dot(up)) / depth;
-            float safety = (float)(.65 + .35 * smooth(.035, .075, radial));
+            float safety = (float)((.65 + .35 * smooth(.035, .075, radial)) * smooth(.08, .72, depth));
             visible.add(new Visual(burst.packet(), Math.max(0, (now - burst.born()) * .05), safety));
         }
         state.setData(FRAME, visible.isEmpty() ? null : new Frame(eye, right, up, List.copyOf(visible)));
     }
 
+    private enum Brush { MASK, CUT, SPARK, FIRE }
+
     private record Surface(PoseStack.Pose pose, VertexConsumer vertices, Frame frame) {
-        void vertex(Vec3 point, float alpha, double u, double v, double phase) {
+        private void vertex(Vec3 point, double u, double v, int age, int opacity) {
             Vec3 local = point.subtract(frame.camera());
-            int green = Math.clamp((int)Math.round(255 * (1 - phase / 6.4)), 0, 255);
             vertices.addVertex(pose, (float)local.x, (float)local.y, (float)local.z)
-                    .setUv((float)u, (float)v).setColor(255, green, 255, Math.clamp(Math.round(alpha * 255), 0, 255));
+                    .setUv((float)u, (float)v).setColor(255, age, 255, opacity);
         }
 
-        void strip(Vec3 a, Vec3 b, Vec3 side, double wa, double wb, float aa, float ab,
-                   double v0, double v1, double phase, boolean glow) {
-            double inner = glow ? .5 : .735;
-            double outer = 1 - inner;
-            vertex(a.add(side.scale(-wa * inner)), aa, 0, v0, phase);
-            vertex(a.add(side.scale(wa * outer)), aa, 1, v0, phase);
-            vertex(b.add(side.scale(wb * outer)), ab, 1, v1, phase);
-            vertex(b.add(side.scale(-wb * inner)), ab, 0, v1, phase);
-        }
-
-        void curve(Vec3 a, Vec3 control, Vec3 b, Vec3 planeNormal, double width, float alpha,
-                   double phase, boolean glow, int steps) {
-            Vec3 previous = a;
-            double previousWidth = 0;
-            float previousAlpha = 0;
-            for (int i = 1; i <= steps; i++) {
-                double t = i / (double)steps, q = 1 - t;
-                Vec3 point = a.scale(q * q).add(control.scale(2 * t * q)).add(b.scale(t * t));
-                Vec3 tangent = point.subtract(previous), side = planeNormal.cross(tangent);
-                if (side.lengthSqr() < 1e-12) side = frame.up();
-                else side = side.normalize();
-                double taper = Math.pow(Math.sin(Math.PI * t), .7);
-                double nextWidth = width * taper;
-                float nextAlpha = alpha * (float)smooth(0, .12, t);
-                strip(previous, point, side, previousWidth, nextWidth, previousAlpha, nextAlpha,
-                        (i - 1.) / steps, t, phase, glow);
-                previous = point; previousWidth = nextWidth; previousAlpha = nextAlpha;
-            }
-        }
-
-        void diamond(Vec3 center, Vec3 direction, double length, double width, float alpha, double phase) {
-            Vec3 axis = direction.lengthSqr() < 1e-12 ? frame.up() : direction.normalize();
-            Vec3 side = axis.cross(frame.camera().subtract(center));
-            if (side.lengthSqr() < 1e-12) side = frame.right();
-            else side = side.normalize();
-            vertex(center.add(axis.scale(-length * .5)), alpha * .45f, .5, .15, phase);
-            vertex(center.add(side.scale(width)), alpha, 0, .5, phase);
-            vertex(center.add(axis.scale(length * .5)), alpha, .5, .85, phase);
-            vertex(center.add(side.scale(-width)), alpha, 1, .5, phase);
+        // Four independent tiles, each with its own clear gutter. Y points to the tip of a brush.
+        void brush(Brush brush, Vec3 center, Vec3 x, Vec3 y, double width, double height,
+                   double alpha, double time) {
+            int opacity = Math.clamp((int)Math.round(255 * alpha), 0, 255);
+            if (opacity == 0 || width <= 0 || height <= 0) return;
+            int age = Math.clamp((int)Math.round(255 * time), 0, 255);
+            double u = (brush.ordinal() % 2) * .5, v = (brush.ordinal() / 2) * .5;
+            Vec3 dx = x.scale(.5 * width), dy = y.scale(.5 * height);
+            vertex(center.subtract(dx).add(dy), u, v, age, opacity);
+            vertex(center.subtract(dx).subtract(dy), u, v + .5, age, opacity);
+            vertex(center.add(dx).subtract(dy), u + .5, v + .5, age, opacity);
+            vertex(center.add(dx).add(dy), u + .5, v, age, opacity);
         }
     }
 
@@ -201,91 +175,87 @@ public final class FoxCombatFxClient {
     private static void impact(Surface s, Visual v, boolean glow) {
         Packet p = v.packet();
         boolean wall = p.kind() == FoxCombatEffects.BLOCK;
-        double age = v.age(), life = duration(p.kind());
-        double expansion = 1 - Math.pow(1 - Math.min(1, age / life), 3);
-        float fade = (float)(1 - smooth(.025, life, age));
+        double t = v.age() / duration(p.kind());
+        double expansion = 1 - Math.pow(1 - t, 3);
+        double fade = 1 - smooth(.12, 1, t);
         Vec3 n = unit(p.normal(), s.frame().camera().subtract(p.position()));
-        Vec3 side = unit(UP.cross(n), s.frame().right()), rise = n.cross(side).normalize();
-        Vec3 center = p.position().add(n.scale(.018));
-        float alpha = fade * (glow ? .76f * v.safety() : .66f);
-        double span = (wall ? .22 : .18) * (.72 + .28 * expansion);
-        double width = (glow ? .012 : .040) * (.45 + .55 * fade);
-        Vec3 diagonal = side.scale(.88).add(rise.scale(.48));
-        s.curve(center.add(diagonal.scale(-span)), center.add(rise.scale(.025)),
-                center.add(diagonal.scale(span)), n, width, alpha, .13, glow, 12);
-        if (!wall) s.curve(center.add(side.scale(-span * .45)).add(rise.scale(span * .7)), center,
-                center.add(side.scale(span * .45)).add(rise.scale(-span * .7)), n,
-                width * .62, alpha * .62f, .36, glow, 10);
+        Vec3 side = unit(Math.abs(n.y) > .999 ? new Vec3(1, 0, 0) : UP.cross(n), s.frame().right());
+        Vec3 rise = n.cross(side).normalize();
+        Vec3 center = p.position().add(n.scale(.014));
+        double alpha = fade * (glow ? .92 : 1.0) * v.safety();
+        double span = (wall ? .51 : .43) * (.55 + .45 * expansion);
+        double width = (wall ? .080 : .114) * (.36 + .64 * fade);
+        double angle = .46 + ((p.tick() + p.attackerId()) & 3) * .058;
+        Vec3 axis = side.scale(Math.cos(angle)).add(rise.scale(Math.sin(angle)));
+        Vec3 tangent = axis.cross(n);
+        s.brush(Brush.CUT, center, tangent, axis, width, span, alpha, t);
+        if (!wall) s.brush(Brush.CUT, center.add(n.scale(.002)), axis.reverse(), tangent,
+                width * .71, span * .72, alpha * .75, t);
         if (!glow) return;
-        int count = wall ? 6 : 4;
-        for (int i = 0; i < count; i++) {
-            double angle = i * 2.399963 + (p.attackerId() & 7) * .31;
-            Vec3 velocity = n.scale(.30 + i * .055).add(side.scale(Math.cos(angle) * (.45 + .07 * i)))
-                    .add(rise.scale(Math.sin(angle) * .58 + .25));
-            Vec3 point = center.add(velocity.scale(age)).add(0, -.8 * age * age, 0);
-            double length = (.026 + .009 * (i % 4)) * (.35 + .65 * fade);
-            s.diamond(point, velocity.add(0, -1.6 * age, 0), length, .003 + (i % 2) * .001,
-                    fade * .72f * v.safety(), i * .19);
+        double flash = 1 - smooth(.08, .53, t);
+        s.brush(Brush.SPARK, center, s.frame().right(), s.frame().up(), .30, .19, flash * v.safety(), t);
+        for (int i = 0; i < (wall ? 6 : 4); i++) {
+            double direction = i * 2.399963 + ((p.attackerId() + p.tick()) & 7) * .31;
+            Vec3 velocity = n.scale(.31 + i * .052).add(side.scale(Math.cos(direction) * (.87 + .075 * i)))
+                    .add(rise.scale(Math.sin(direction) * .83 + .36));
+            Vec3 point = center.add(velocity.scale(v.age())).add(0, -1.34 * v.age() * v.age(), 0);
+            Vec3 trail = unit(velocity.add(0, -2.68 * v.age(), 0), rise);
+            Vec3 across = unit(trail.cross(s.frame().camera().subtract(point)), s.frame().right());
+            s.brush(Brush.CUT, point, across, trail, .023, (.045 + .011 * (i % 4)) * (.35 + .65 * fade),
+                    alpha * smooth(0, .16, t), t);
         }
     }
 
     private static void kill(Surface s, Visual v, boolean glow) {
-        double t = v.age();
-        float alpha = (float)(smooth(0, .035, t) * (1 - smooth(.13, .40, t)));
-        Vec3 center = v.packet().position().add(0, .16 * smooth(0, .40, t), 0);
-        foxFace(s, center, .32, alpha * (glow ? v.safety() * .72f : .72f), glow, .27);
-        if (glow) {
-            for (int i = 0; i < 5; i++) {
-                Vec3 velocity = s.frame().right().scale((i - 2) * .12).add(s.frame().up().scale(.3 + .055 * i));
-                s.diamond(center.add(velocity.scale(t)), velocity, .035, .004, alpha * v.safety() * .46f, i * .21);
+        double t = v.age() / duration(FoxCombatEffects.KILL);
+        double fade = smooth(0, .0875, t) * (1 - smooth(.325, 1, t));
+        double alpha = fade * (glow ? .85 : .98) * v.safety();
+        Vec3 center = v.packet().position().add(0, .16 * smooth(0, 1, t), 0);
+        Vec3 right = s.frame().right(), up = s.frame().up();
+        double size = .68 * (.70 + .34 * smooth(0, .22, t) - .04 * smooth(.22, .46, t));
+        s.brush(Brush.MASK, center, right, up, size, size, alpha, t);
+        for (int side = -1; side <= 1; side += 2) {
+            Vec3 wisp = center.add(right.scale(side * (.20 + .20 * t))).add(up.scale(-.12 + .36 * t));
+            s.brush(Brush.FIRE, wisp, right.scale(side), up, .103, .22 * (.60 + .40 * fade),
+                    alpha * .66 * smooth(.06, .30, t), t);
+        }
+    }
+
+    // The larger tableau only follows the host's explicit end-of-round event.
+    private static void finisher(Surface s, Visual v, boolean glow) {
+        double age = v.age(), t = age / duration(FoxCombatEffects.FINISHER);
+        double fade = smooth(0, .12, age) * (1 - smooth(1.60, 2.40, age));
+        double alpha = fade * (glow ? .77 : .91) * v.safety();
+        Vec3 center = v.packet().position(), right = s.frame().right(), up = s.frame().up();
+        for (int side = -1; side <= 1; side += 2) {
+            Vec3 outward = right.scale(side);
+            for (int i = 0; i < 3; i++) {
+                double start = i * .075 + (side > 0 ? .04 : 0), grow = smooth(start, .85 + start, age);
+                double lift = smooth(1.30 + start, 2.40, age);
+                double wave = 4.9 * age + i * 1.71 + side * .61;
+                double reach = (.32 + i * .27 + .093 * Math.sin(wave)) * grow;
+                double height = (1.91 - .29 * i + .14 * Math.cos(wave)) * grow * (1 - .46 * lift);
+                Vec3 base = center.add(up.scale(-.45 + .84 * lift + .08 * i))
+                        .add(outward.scale(.09 * i * grow));
+                Vec3 tip = base.add(outward.scale(reach)).add(up.scale(height));
+                Vec3 axis = unit(tip.subtract(base), up);
+                Vec3 cross = outward.scale(axis.dot(up)).subtract(up.scale(axis.dot(outward)));
+                s.brush(Brush.FIRE, base.lerp(tip, .5), cross, axis, (.79 - .05 * i) * grow,
+                        tip.distanceTo(base), alpha * (.54 + .11 * i) * grow, t * .84 + i * .06 + side * .03);
             }
         }
-    }
-
-    private static void foxFace(Surface s, Vec3 center, double size, float alpha, boolean glow, double phase) {
-        Vec3 right = s.frame().right(), up = s.frame().up();
-        Vec3 n = right.cross(up);
-        double[][] outline = {{-.86,.04},{-.79,1},{-.23,.45},{0,.51},{.23,.45},{.79,1},{.86,.04},{.40,-.36},{0,-.70},{-.40,-.36},{-.86,.04}};
-        double width = size * (glow ? .027 : .15);
-        for (int i = 1; i < outline.length; i++) {
-            Vec3 a = center.add(right.scale(outline[i - 1][0] * size)).add(up.scale(outline[i - 1][1] * size));
-            Vec3 b = center.add(right.scale(outline[i][0] * size)).add(up.scale(outline[i][1] * size));
-            s.curve(a, a.lerp(b, .5), b, n, width, alpha, phase + i * .017, glow, 3);
-        }
-        for (int side = -1; side <= 1; side += 2) {
-            Vec3 a = center.add(right.scale(side * .57 * size)).add(up.scale(.08 * size));
-            Vec3 b = center.add(right.scale(side * .13 * size)).add(up.scale(-.08 * size));
-            s.curve(a, a.lerp(b, .5), b, n, width * (glow ? 1.25 : .8), alpha * .86f, phase, glow, 5);
-        }
-    }
-
-    // shortcut: a host-supplied finisher event owns the round result; this client only renders its local tableau.
-    private static void finisher(Surface s, Visual v, boolean glow) {
-        double age = v.age(), spread = smooth(0, .75, age);
-        float fade = (float)(smooth(0, .12, age) * (1 - smooth(1.60, 2.40, age)));
-        Vec3 center = v.packet().position(), right = s.frame().right(), up = s.frame().up();
-        Vec3 normal = right.cross(up);
-        for (int i = 0; i < 3; i++) {
-            double delay = i * .075, grow = smooth(delay, .85 + delay, age);
-            double sign = i == 1 ? -1 : 1;
-            Vec3 root = center.add(right.scale((i - 1) * .12)).add(up.scale(-.45));
-            Vec3 control = center.add(right.scale(sign * (.55 + i * .15) * spread))
-                    .add(up.scale(.35 + i * .17));
-            Vec3 end = center.add(right.scale((i - 1) * .65 * grow))
-                    .add(up.scale((1.2 + .15 * i) * grow));
-            double width = (glow ? .014 : .22) * grow * (.25 + .75 * fade);
-            s.curve(root, control, end, normal, width, fade * (glow ? .48f * v.safety() : .72f),
-                    i * .33, glow, 22);
-        }
-        float crest = (float)(smooth(.60, .90, age) * (1 - smooth(1.45, 1.90, age)));
-        foxFace(s, center.add(up.scale(.48)), .52, crest * (glow ? .70f * v.safety() : .68f), glow, .31);
-        if (age > .78) {
-            float moon = (float)(smooth(.78, 1.03, age) * (1 - smooth(1.32, 1.78, age)));
-            Vec3 a = center.add(right.scale(-.58)).add(up.scale(.47));
-            Vec3 c = center.add(up.scale(1.70));
-            Vec3 b = center.add(right.scale(.62)).add(up.scale(.52));
-            s.curve(a, c, b, normal, glow ? .012 : .055, moon * (glow ? .5f * v.safety() : .55f),
-                    .64, glow, 22);
+        double progress = Math.clamp((age - .60) / 1.30, 0, 1);
+        double crest = smooth(.60, .90, age) * (1 - smooth(1.45, 1.90, age));
+        Vec3 focus = center.add(up.scale(.45 + .12 * progress));
+        double size = .93 + .17 * smooth(.60, .96, age);
+        s.brush(Brush.MASK, focus, right, up, size, size, alpha * crest, progress);
+        if (glow) {
+            for (int i = 0; i < 7; i++) {
+                double a = i * 2.399963 + .86 * t, radius = (.50 + .08 * (i % 3)) * smooth(.17, .94, age);
+                Vec3 spark = focus.add(right.scale(radius * Math.cos(a))).add(up.scale(radius * Math.sin(a) + .39 * t));
+                double glint = Math.pow(.5 + .5 * Math.sin(age * 9 + 1.72 * i), 3);
+                s.brush(Brush.SPARK, spark, right, up, .16, .23, alpha * glint * smooth(.35, .87, age), t);
+            }
         }
     }
 

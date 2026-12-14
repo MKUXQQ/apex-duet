@@ -1,0 +1,15 @@
+gradle.projectsEvaluated {
+    def p = gradle.rootProject
+    def compile = p.tasks.register('compilePathfinderAbilityCheck', JavaCompile) {
+        dependsOn p.tasks.named('classes')
+        source new File(p.projectDir, 'tools/validation/PathfinderAbilityCheck.java')
+        destinationDirectory.set(new File(p.buildDir, 'pathfinder-ability-check'))
+        classpath = p.sourceSets.main.output + p.sourceSets.main.compileClasspath
+        javaCompiler.set(p.javaToolchains.compilerFor { languageVersion.set(JavaLanguageVersion.of(25)) })
+    }
+    p.tasks.register('pathfinderAbilityCheck', JavaExec) {
+        dependsOn compile
+        classpath = p.files(compile.flatMap { it.destinationDirectory }) + p.sourceSets.main.output + p.sourceSets.main.compileClasspath
+        mainClass.set('dev.apexduet.hero.PathfinderAbilityCheck')
+    }
+}

@@ -12,12 +12,12 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
 final class LegendRosterScreen extends Screen {
     private static final Identifier FACES=Duet.id("textures/gui/legend_roster.png");
+    private static final Identifier PATHFINDER_PORTRAIT=Duet.id("textures/gui/pathfinder_portrait.png");
     private static final String[] NAMES={"bangalore","revenant","fuse","maggie","ballistic","pathfinder","wraith","octane",
         "horizon","ash","alter","axle","bloodhound","crypto","valkyrie","seer","vantage","sparrow","gibraltar","lifeline",
         "mirage","loba","newcastle","conduit","caustic","wattson","rampart","catalyst"};
@@ -52,7 +52,7 @@ final class LegendRosterScreen extends Screen {
         header=firstY-25; foot=firstY+rowsH+7;
         placeRow(0,2,firstY);
         placeRow(2,5,firstY+rowH+7);
-        var close=Button.builder(CommonComponents.GUI_DONE,b->onClose()).bounds(width-58,header,49,17).build();
+        var close=Button.builder(Component.translatable("gui.apexduet.done"),b->onClose()).bounds(width-58,header,49,17).build();
         addRenderableWidget(close);
         refresh();
     }
@@ -123,18 +123,28 @@ final class LegendRosterScreen extends Screen {
         }
         Face over=null;
         for (Face face:faces) if (face.contains(mouseX,mouseY)) { over=face; break; }
-        if (over==null) over=getFocused() instanceof Face f?f:
-                faces[selected==HeroState.OCTANE?Legend.OCTANE.rosterIndex:selected==HeroState.VANTAGE?Legend.VANTAGE.rosterIndex:Legend.MAGGIE.rosterIndex];
+        if (over==null) {
+            Legend current=Legend.forId(selected);
+            over=getFocused() instanceof Face f?f:faces[current==null?Legend.MAGGIE.rosterIndex:current.rosterIndex];
+        }
         Component status=over.legend!=null?tr(over.legend.id==selected?"roster_repick":"roster_pick"):tr("roster_locked");
         Component line=over.getMessage().copy().append("  /  ").append(status);
         g.centeredText(font,line,width/2,foot+3,over.legend!=null?0xffffcba5:0xffbeb9b6);
         super.extractRenderState(g,mouseX,mouseY,partial);
     }
+    static void drawPortrait(GuiGraphicsExtractor g,int index,int left,int top,int right,int bottom) {
+        if (index==Legend.PATHFINDER.rosterIndex) {
+            g.blit(PATHFINDER_PORTRAIT,left,top,right,bottom,0,1,0,1);
+            return;
+        }
+        int col=index%7,row=index/7;
+        g.blit(FACES,left,top,right,bottom,col/7f,(col+1)/7f,row/4f,(row+1)/4f);
+    }
     private static final class Preview extends Screen {
         private final int index;
         Preview(int index) { super(tr(NAMES[index])); this.index=index; }
         @Override protected void init() {
-            addRenderableWidget(Button.builder(CommonComponents.GUI_BACK,b->onClose())
+            addRenderableWidget(Button.builder(Component.translatable("gui.apexduet.back"),b->onClose())
                     .bounds(width/2-29,height/2+51,58,18).build());
         }
         @Override public void onClose() { minecraft.gui.setScreen(new LegendRosterScreen()); }
@@ -146,10 +156,10 @@ final class LegendRosterScreen extends Screen {
         @Override public boolean isPauseScreen() { return false; }
         @Override public boolean isInGameUi() { return true; }
         @Override public void extractRenderState(GuiGraphicsExtractor g,int x,int y,float dt) {
-            int cx=width/2,cy=height/2,col=index%7,row=index/7,group=0;
+            int cx=width/2,cy=height/2,group=0;
             while (index>=START[group+1]) group++;
             g.fillGradient(0,0,width,height,0xe32b1b1f,0xf214171e);
-            g.blit(FACES,cx-32,cy-51,cx+32,cy+13,col/7f,(col+1)/7f,row/4f,(row+1)/4f);
+            drawPortrait(g,index,cx-32,cy-51,cx+32,cy+13);
             corners(g,cx-33,cy-52,66,66,COLORS[group]);
             g.centeredText(font,title,cx,cy+18,0xfff3e4d9);
             g.centeredText(font,tr("class."+CLASSES[group]).copy().append(" / ").append(tr("unavailable")),cx,cy+33,COLORS[group]);
@@ -168,12 +178,11 @@ final class LegendRosterScreen extends Screen {
         }
         @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta) {
             int x=getX(),y=getY(),w=getWidth(),h=getHeight();
-            int col=index%7,row=index/7;
             g.fill(x,y,x+w,y+h,0xff120f11);
             if (legend==null) {
-                g.blit(FACES,x+1,y+1,x+w-1,y+h-1,col/7f,(col+1)/7f,row/4f,(row+1)/4f);
+                drawPortrait(g,index,x+1,y+1,x+w-1,y+h-1);
                 g.fill(x+1,y+1,x+w-1,y+h-1,0x29191a1c);
-            } else g.blit(legend.portrait,x+1,y+1,x+w-1,y+h-1,0,1,0,1);
+            } else legend.drawPortrait(g,x+1,y+1,x+w-1,y+h-1);
             boolean picked=legend!=null&&legend.id==selected;
             int border=legend!=null?(picked?0xffffd079:0xffe7825c):0xff655e5d;
             g.outline(x,y,w,h,border);

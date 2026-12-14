@@ -92,6 +92,15 @@ public final class DuetRetailInspect {
         }
         p.popPose();
     }
+    static void thirdPerson(PoseStack p,SubmitNodeCollector c,int light,int style,float time,boolean supportFree){
+        thirdPerson(p,c,light,style,time,supportFree,-1);
+    }
+    static void thirdPerson(PoseStack p,SubmitNodeCollector c,int light,int style,float time,boolean supportFree,int hand){
+        Frame f=frame(style,time);
+        if(hand!=1&&f.visible(6))submit(f,6,Mesh.BLADE,Motion.BLADE_SCALE,p,c,light);
+        if(hand!=0&&supportFree&&f.visible(13))submit(f,13,Mesh.BLADE,Motion.BLADE_SCALE,p,c,light);
+        if(hand!=1&&style>=2)for(int n=0;n<5;n++){int g=20+7*n;if(f.visible(g))submit(f,g,Props.MESH[n],1,p,c,light);}
+    }
     private static void submit(Frame f,int g,Mesh mesh,float scale,PoseStack p,SubmitNodeCollector c,int light){
         p.pushPose();p.translate(f.at(g),f.at(g+1),f.at(g+2));p.rotate(f.q(g+3));
         if(scale!=1)p.scale(scale,scale,scale);

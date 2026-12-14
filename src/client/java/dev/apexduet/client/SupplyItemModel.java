@@ -5,6 +5,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import dev.apexduet.hero.SupplyItem.Kind;
+import dev.apexduet.Duet;
 import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
@@ -15,6 +16,7 @@ import java.util.function.Consumer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.special.NoDataSpecialModelRenderer;
 import net.minecraft.client.renderer.special.SpecialModelRenderer;
+import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
@@ -59,7 +61,11 @@ public final class SupplyItemModel implements NoDataSpecialModelRenderer {
     }
 
     private static final EnumMap<Kind,SupplyItemModel> MODELS = new EnumMap<>(Kind.class);
-    private final Mesh body, mechanism, tool;
+    private record Part(Mesh mesh, int group, Identifier texture, boolean translucent,int tint) {}
+    private final Part[] parts;
+    private final Vector3f minimum,maximum;
+    private final Vector3f[] contacts = new Vector3f[6];
+    private final float arcHeight,arcRadius;
     private final Track mechanismTrack, toolTrack;
     private final Kind kind;
 
@@ -70,9 +76,24 @@ public final class SupplyItemModel implements NoDataSpecialModelRenderer {
     private SupplyItemModel(Kind kind) {
         this.kind = kind;
         String prefix = "supply_" + kind.path + "_";
-        body = new Mesh(prefix + "body", "supply_atlas");
-        mechanism = new Mesh(prefix + "mechanism", "supply_atlas");
-        tool = new Mesh(prefix + "tool", "supply_atlas");
+        try (var in = resource(prefix + "native")) {
+            if(in.readInt()!=0x5355504e || in.readInt()!=1)throw new IOException("Invalid native supply manifest");
+            minimum=vector(in); maximum=vector(in);
+            for(int i=0;i<contacts.length;i++)contacts[i]=vector(in);
+            arcHeight=in.readFloat(); arcRadius=in.readFloat();
+            int count=in.readInt();
+            if(count<1 || count>24)throw new IOException("Invalid native supply part count");
+            parts=new Part[count];
+            for(int i=0;i<count;i++){
+                int group=in.readUnsignedByte();
+                boolean translucent=in.readBoolean();
+                int tint=in.readInt();
+                String name=in.readUTF(),atlas=in.readUTF();
+                if(group>2)throw new IOException("Invalid native supply material");
+                parts[i]=new Part(new Mesh(name,atlas),group,Duet.id("textures/item/"+atlas+".png"),translucent,tint);
+            }
+            if(in.read()!=-1)throw new IOException("Trailing native supply manifest data");
+        } catch(IOException e){throw new UncheckedIOException(e);}
         try (var in = new DataInputStream(new BufferedInputStream(Objects.requireNonNull(
                 SupplyItemModel.class.getResourceAsStream("/assets/apexduet/geometry/" + prefix + "animation.bin"))))) {
             mechanismTrack = new Track(in);
@@ -80,28 +101,43 @@ public final class SupplyItemModel implements NoDataSpecialModelRenderer {
         } catch (IOException e) { throw new UncheckedIOException(e); }
     }
 
+    private static DataInputStream resource(String name){
+        return new DataInputStream(new BufferedInputStream(Objects.requireNonNull(
+                SupplyItemModel.class.getResourceAsStream("/assets/apexduet/geometry/"+name+".bin"))));
+    }
+    private static Vector3f vector(DataInputStream in)throws IOException {
+        return new Vector3f(in.readFloat(),in.readFloat(),in.readFloat());
+    }
+    Vector3f contact(int socket,Matrix4f body,Matrix4f part){
+        var result=new Vector3f(contacts[socket]);
+        if(part!=null)part.transformPosition(result);
+        return body.transformPosition(result);
+    }
+    float arcHeight(){return arcHeight;}
+    float arcRadius(){return arcRadius;}
+
     Matrix4f moving(boolean isTool, float time) { return (isTool ? toolTrack : mechanismTrack).at(time); }
 
     void draw(PoseStack p, SubmitNodeCollector c, int light, int overlay, Matrix4f mech, Matrix4f pen) {
-        body.submit(p,c,light,overlay);
-        p.pushPose(); p.mulPose(mech); mechanism.submit(p,c,light,overlay); p.popPose();
-        p.pushPose(); p.mulPose(pen); tool.submit(p,c,light,overlay); p.popPose();
+        for(var part:parts){
+            p.pushPose();
+            if(part.group==1)p.mulPose(mech);
+            else if(part.group==2)p.mulPose(pen);
+            if(part.translucent)part.mesh.overlayStrip(p,c,light,overlay,part.texture,Float.MAX_VALUE,u->1);
+            else part.mesh.submit(p,c,light,overlay,part.tint);
+            p.popPose();
+        }
     }
 
     @Override public void submit(PoseStack p, SubmitNodeCollector c, int light, int overlay, boolean foil, int outline) {
         p.pushPose();
         p.translate(.5f,.5f,.5f);
-        body.submit(p,c,light,overlay);
-        mechanism.submit(p,c,light,overlay);
-        tool.submit(p,c,light,overlay);
+        draw(p,c,light,overlay,new Matrix4f(),new Matrix4f());
         p.popPose();
     }
 
     @Override public void getExtents(Consumer<Vector3fc> out) {
-        float x = switch (kind) { case SHIELD_CELL -> .2f; case SHIELD_BATTERY -> .25f; case SYRINGE -> .16f; case MED_KIT -> .33f; };
-        float y = switch (kind) { case SHIELD_CELL -> .34f; case SHIELD_BATTERY -> .50f; case SYRINGE -> .38f; case MED_KIT -> .17f; };
-        float z = kind == Kind.MED_KIT ? .27f : x;
-        for (int i=0;i<8;i++) out.accept(new Vector3f(.5f + ((i&1)==0 ? -x:x),
-                .5f + ((i&2)==0 ? -y:y), .5f + ((i&4)==0 ? -z:z)));
+        for (int i=0;i<8;i++)out.accept(new Vector3f(.5f+((i&1)==0?minimum.x:maximum.x),
+                .5f+((i&2)==0?minimum.y:maximum.y),.5f+((i&4)==0?minimum.z:maximum.z)));
     }
 }

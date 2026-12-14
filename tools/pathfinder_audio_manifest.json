@@ -1,0 +1,213 @@
+{
+  "source_root": "exported_files/audio",
+  "destination_root": "src/main/resources/assets/apexduet/sounds/pathfinder",
+  "encoding": {
+    "codec": "libvorbis",
+    "quality": 5,
+    "channels": 1,
+    "sample_rate": "preserve_source"
+  },
+  "events": [
+    {
+      "key": "pathfinder.grapple.fire",
+      "native_event": "pilot_grapple_fire",
+      "sources": [
+        "grapple_fire_2ch_v1_01.wav",
+        "grapple_fire_2ch_v1_02.wav",
+        "grapple_fire_2ch_v1_03.wav",
+        "grapple_fire_2ch_v1_04.wav"
+      ],
+      "outputs": [
+        "grapple/fire_01.ogg",
+        "grapple/fire_02.ogg",
+        "grapple/fire_03.ogg",
+        "grapple/fire_04.ogg"
+      ],
+      "source_sha256": {
+        "grapple_fire_2ch_v1_01.wav": "f7546af14524416a4decdaf79138fd27d5d39bfad97422337a0851413029c869",
+        "grapple_fire_2ch_v1_02.wav": "7fa6d5e33ffdf8152b80debf4adcbbcb7887d3b95cc8ea3a21531ae9071013fe",
+        "grapple_fire_2ch_v1_03.wav": "f00b56c8021f2dcb4740c66f1e740a6cc4ea8d2b5314f2ec37d794f4f48de7bb",
+        "grapple_fire_2ch_v1_04.wav": "f54e7b3acd11d3fc827238cdb80bce0444ad201f333211c7a6d98de4c3f1e516"
+      }
+    },
+    {
+      "key": "pathfinder.grapple.reset",
+      "native_event": "pilot_grapple_reset",
+      "sources": [
+        "grapple_reset_2ch_v1_01.wav"
+      ],
+      "outputs": [
+        "grapple/reset_01.ogg"
+      ],
+      "source_sha256": {
+        "grapple_reset_2ch_v1_01.wav": "b389d5814f1028dcbc4a9939f53b828fd1a2259939eabaa931f59807999abb8d"
+      }
+    },
+    {
+      "key": "pathfinder.grapple.retract",
+      "native_event": "pilot_grapple_retract_1p",
+      "sources": [
+        "grapple_retract_2ch_v1_01.wav",
+        "grapple_retract_2ch_v1_02.wav"
+      ],
+      "outputs": [
+        "grapple/retract_01.ogg",
+        "grapple/retract_02.ogg"
+      ],
+      "source_sha256": {
+        "grapple_retract_2ch_v1_01.wav": "0c369c877a17462a1e3d7c2f6faa88deb67eee63d9db7a16756605d0fd1ce94a",
+        "grapple_retract_2ch_v1_02.wav": "0bd7e851cbc64084f9989be1e797d55b3a8f7ca48a4eb932e0b2b42dc06c45e9"
+      }
+    },
+    {
+      "key": "pathfinder.grapple.swing",
+      "native_event": "pilot_grapple_swing_1p",
+      "sources": [
+        "Grapple_Swing_2ch_v1_01.wav",
+        "Grapple_Swing_2ch_v1_02.wav",
+        "Grapple_Swing_2ch_v1_03.wav",
+        "Grapple_Swing_2ch_v1_04.wav",
+        "Grapple_Swing_2ch_v1_05.wav"
+      ],
+      "outputs": [
+        "grapple/swing_01.ogg",
+        "grapple/swing_02.ogg",
+        "grapple/swing_03.ogg",
+        "grapple/swing_04.ogg",
+        "grapple/swing_05.ogg"
+      ],
+      "source_sha256": {
+        "Grapple_Swing_2ch_v1_01.wav": "ddb4f92660bc4be62ae119c13c106a26eba6bab25c1d6e25632f3e9bbb7feb9a",
+        "Grapple_Swing_2ch_v1_02.wav": "eb38b8872c974d35457ec4a250c971ab1d1b2d2da1fbecf6bcf16a571400a7c1",
+        "Grapple_Swing_2ch_v1_03.wav": "fb09d841718bd638e28056e3ede9d230701ee7467ff223c85b5cf02ff5812f26",
+        "Grapple_Swing_2ch_v1_04.wav": "5263ed0e65c9ca411c9b77c4ea4ffda59a1eb2b879c9afc47f11e42a7c9316a0",
+        "Grapple_Swing_2ch_v1_05.wav": "c59180781bb05461d6961a8a347503698f1ff3f8ffcab190f6824eeaea82f41f"
+      }
+    },
+    {
+      "key": "pathfinder.grapple.traverse",
+      "native_event": "pilot_grapple_traverse_1p",
+      "sources": [
+        "grapple_traverse_2ch_v1_01.wav",
+        "grapple_traverse_2ch_v1_02.wav",
+        "grapple_traverse_2ch_v1_03.wav"
+      ],
+      "outputs": [
+        "grapple/traverse_01.ogg",
+        "grapple/traverse_02.ogg",
+        "grapple/traverse_03.ogg"
+      ],
+      "source_sha256": {
+        "grapple_traverse_2ch_v1_01.wav": "c25e96c6ba9bc12c7a2287204e753c2b536730b81b2386f672ecc4cf51ad3751",
+        "grapple_traverse_2ch_v1_02.wav": "0a83428bc6dc0f738ab1c02b0797b3c024ccffcfcb251e0b98e786e5f5e0fac5",
+        "grapple_traverse_2ch_v1_03.wav": "cfa3aef64d27177af8cd9d495370052f00636a9ce9385ecf1a8bc3bf3d247fc8"
+      }
+    },
+    {
+      "key": "pathfinder.zipline.cable_extension",
+      "native_event": "pathfinder_zipline_cable_extension",
+      "sources": [
+        "Pathfinder_Zipline_Cable_Extension_3P_2ch_v1_01.wav"
+      ],
+      "outputs": [
+        "zipline/cable_extension_01.ogg"
+      ],
+      "source_sha256": {
+        "Pathfinder_Zipline_Cable_Extension_3P_2ch_v1_01.wav": "167a169791a56dcea5aa47efb602e7665bbac6ebe08f1ba46cd471fa15943ac0"
+      }
+    },
+    {
+      "key": "pathfinder.zipline.cable_tension",
+      "native_event": "pathfinder_zipline_cable_tension",
+      "sources": [
+        "Pathfinder_Zipline_Cable_Tension_3P_2ch_v2_01.wav"
+      ],
+      "outputs": [
+        "zipline/cable_tension_01.ogg"
+      ],
+      "source_sha256": {
+        "Pathfinder_Zipline_Cable_Tension_3P_2ch_v2_01.wav": "a9e9dc86a9dd3e20236dc823da2aa88e007d531df677f5e3da68c7bf4b33da61"
+      }
+    },
+    {
+      "key": "pathfinder.zipline.deploy",
+      "native_event": "pathfinder_zipline_deploy",
+      "sources": [
+        "Pathfinder_zipline_deploy_v1_01.wav",
+        "Pathfinder_zipline_deploy_v1_02.wav",
+        "Pathfinder_zipline_deploy_v1_03.wav"
+      ],
+      "outputs": [
+        "zipline/deploy_01.ogg",
+        "zipline/deploy_02.ogg",
+        "zipline/deploy_03.ogg"
+      ],
+      "source_sha256": {
+        "Pathfinder_zipline_deploy_v1_01.wav": "adc3a39e7efd43a20414050375c010555117af11a4e0837286b1613d02988cf5",
+        "Pathfinder_zipline_deploy_v1_02.wav": "65f6881ba7f1b7a7eff937ed71802229fa73d555cb57db7157755ab09c712d0b",
+        "Pathfinder_zipline_deploy_v1_03.wav": "8a8460549e92bca6b09f6607b711fa89774801ac311fff2cc2525f769f8e5623"
+      }
+    },
+    {
+      "key": "pathfinder.zipline.expand",
+      "native_event": "pathfinder_zipline_expand",
+      "sources": [
+        "Pathfinder_zipline_expand_up_V1_03.wav"
+      ],
+      "outputs": [
+        "zipline/expand_01.ogg"
+      ],
+      "source_sha256": {
+        "Pathfinder_zipline_expand_up_V1_03.wav": "1ccf9d6c11d0d9f483ce2af52979fc72bb71edcd12ce490c2803556d965a922e"
+      }
+    },
+    {
+      "key": "pathfinder.zipline.attach",
+      "native_event": "player_zipline_attach",
+      "sources": [
+        "player_zipline_attach.wav"
+      ],
+      "outputs": [
+        "zipline/attach_01.ogg"
+      ],
+      "source_sha256": {
+        "player_zipline_attach.wav": "3ec18117557b5788a9d80fe01ec55e036bc11e6b6abb3d19414adbb65bd72377"
+      }
+    },
+    {
+      "key": "pathfinder.zipline.loop",
+      "native_event": "player_zipline_loop",
+      "sources": [
+        "zipline_loop_2ch_v6_01.wav"
+      ],
+      "outputs": [
+        "zipline/loop_01.ogg"
+      ],
+      "stream": true,
+      "client_loop": true,
+      "source_sha256": {
+        "zipline_loop_2ch_v6_01.wav": "e3e7281f37f2d6208253f0d3754eb167ba2ec159de6e852d8431189b1729794a"
+      }
+    },
+    {
+      "key": "pathfinder.zipline.detach",
+      "native_event": "player_zipline_detach",
+      "sources": [
+        "zipline_detach_1ch_v1_01.wav"
+      ],
+      "outputs": [
+        "zipline/detach_01.ogg"
+      ],
+      "source_sha256": {
+        "zipline_detach_1ch_v1_01.wav": "8fa975b7845e64111a1917fbfe3ca0c5b3c42c3b807c2620003df38305eade27"
+      }
+    }
+  ],
+  "unavailable": {
+    "pathfinder.grapple.hit": {
+      "native_event": "pilot_grapple_reelintarget_1p",
+      "reason": "资源索引中存在该游戏事件，但没有找到可对应的独立音频资源；不以其他音效代替。"
+    }
+  },
+  "source_evidence": "索引：_work/pathfinder-mandarin-audit/mandarin-assets.csv；原始音频资源位于 general_stream.mstr。"
+}

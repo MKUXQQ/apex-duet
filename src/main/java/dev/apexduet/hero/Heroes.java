@@ -30,7 +30,7 @@ public final class Heroes {
         b->b.persistent(Codec.DOUBLE).copyOnDeath());
     public static HeroState state(Player p) { return ((AttachmentTarget)p).getAttachedOrElse(STATE,HeroState.EMPTY); }
     public static boolean octaneVisual(Player p) { return ((AttachmentTarget)p).getAttachedOrElse(OCTANE_VISUAL,false); }
-    private static void set(ServerPlayer p,HeroState s) { ((AttachmentTarget)p).setAttached(STATE,s); }
+    static void set(ServerPlayer p,HeroState s) { ((AttachmentTarget)p).setAttached(STATE,s); }
     private static void setOctaneVisual(ServerPlayer p,boolean selected) {
         if (octaneVisual(p)!=selected) ((AttachmentTarget)p).setAttached(OCTANE_VISUAL,selected);
     }
@@ -43,9 +43,11 @@ public final class Heroes {
     }
     public static void init() {
         HeroNetwork.init();
+        KunaiNetwork.init();
         MaggieField.init();
         VantageAbilities.init();
         OctaneAbilities.init();
+        PathfinderAbilities.init();
         ServerTickEvents.END_SERVER_TICK.register(server->{
             for (var p:server.getPlayerList().getPlayers()) {
                 var s=state(p);
@@ -120,34 +122,57 @@ public final class Heroes {
         var aim = Vec3.directionFromRotation(Math.clamp(pitch, -90f, 90f), Mth.wrapDegrees(yaw)).normalize();
         if (MaggieField.drill(p, aim, s.purple() == 1, s.purple() == 2)) {
             set(p, s.useDrill(now));
+            HeroModelPreference.recordAction(p, HeroModelPreference.ACTION_ABILITY, now);
             p.swing(InteractionHand.OFF_HAND, SwingAnimation.DEFAULT, false);
             HeroNetwork.tell(p, HeroNetwork.CAST_DRILL, 0);
             HeroNetwork.tell(p, HeroNetwork.CAST_TACTICAL, HeroState.MAGGIE);
         }
     }
 
+    static void select(ServerPlayer p,int id) {
+        if (!p.isAlive() || p.isSpectator() || !p.isHolding(HeroItems.TERMINAL)) return;
+        var s=state(p);
+        if (id==s.legend()) return;
+        if (s.vantage()) VantageAbilities.clear(p);
+        OctaneAbilities.onLegendChanged(p,id);
+        SupplyReserve.cancel(p);
+        set(p,s.select(id));
+        HeroModelPreference.set(p,HeroModelPreference.enabled(p));
+        setOctaneVisual(p,id==HeroState.OCTANE);
+        if (id==HeroState.VANTAGE) VantageAbilities.onSelect(p);
+        HeroNetwork.tell(p,HeroNetwork.SELECTED,id);
+    }
+
     static void input(ServerPlayer p,int action) {
         if (!p.isAlive()||p.isSpectator()) return;
-        var s=state(p); long now=p.level().getGameTime();
-        if (action==HeroNetwork.SELECT || action==HeroNetwork.SELECT_VANTAGE
-                || action==HeroNetwork.SELECT_OCTANE || action==HeroNetwork.CLEAR) {
-            if (!p.isHolding(HeroItems.TERMINAL)) return;
-            int id=action==HeroNetwork.CLEAR?HeroState.NONE:action==HeroNetwork.SELECT_VANTAGE?HeroState.VANTAGE:
-                    action==HeroNetwork.SELECT_OCTANE?HeroState.OCTANE:HeroState.MAGGIE;
-            if (id==s.legend()) { setOctaneVisual(p,s.octane()); return; }
-            if (s.vantage()) VantageAbilities.clear(p);
-            OctaneAbilities.onLegendChanged(p,id);
-            SupplyReserve.cancel(p);
-            set(p,s.select(id));
-            setOctaneVisual(p,id==HeroState.OCTANE);
-            if (id==HeroState.VANTAGE) VantageAbilities.onSelect(p);
-            HeroNetwork.tell(p,HeroNetwork.SELECTED,id);
+        int requested=switch (action) {
+            case HeroNetwork.SELECT -> HeroState.MAGGIE;
+            case HeroNetwork.SELECT_VANTAGE -> HeroState.VANTAGE;
+            case HeroNetwork.SELECT_OCTANE -> HeroState.OCTANE;
+            case HeroNetwork.SELECT_PATHFINDER -> HeroState.PATHFINDER;
+            case HeroNetwork.CLEAR -> HeroState.NONE;
+            default -> -1;
+        };
+        if (requested >= 0) {
+            select(p,requested);
             return;
         }
+        var s=state(p); long now=p.level().getGameTime();
         if (action==HeroNetwork.PAD_AIR_JUMP) { OctanePadField.airJump(p); return; }
+        if (action==HeroNetwork.PATHFINDER_ZIPLINE_GRAB) { PathfinderAbilities.grabZipline(p); return; }
+        if (action==HeroNetwork.PATHFINDER_SUPER_GRAPPLE) { PathfinderAbilities.superGrapple(p); return; }
         if (!s.active()) return;
         if (s.octane() && (action==HeroNetwork.STIM || action==HeroNetwork.JUMP_PAD)) {
             OctaneAbilities.use(p,action==HeroNetwork.STIM);
+            return;
+        }
+        if (s.pathfinder()) {
+            if (action==HeroNetwork.PATHFINDER_GRAPPLE) PathfinderAbilities.grapple(p);
+            else if (action==HeroNetwork.PATHFINDER_ZIPLINE) PathfinderAbilities.zipline(p);
+            else if ((action==HeroNetwork.GUNRUNNING || action==HeroNetwork.FIRE_BALL) && s.pendingTier()==2)
+                set(p,s.blue(action==HeroNetwork.GUNRUNNING?1:2));
+            else if ((action==HeroNetwork.BIG_DRILL || action==HeroNetwork.DRILLSLINGER) && s.pendingTier()==3)
+                set(p,s.purple(action==HeroNetwork.BIG_DRILL?1:2));
             return;
         }
         if (s.vantage() && action>=VantageAbilities.PLACE && action<=VantageAbilities.SPOT) {
@@ -158,7 +183,9 @@ public final class Heroes {
             case HeroNetwork.DRILL -> castDrill(p, p.getXRot(), p.getYRot());
             case HeroNetwork.BALL -> {
                 if (s.maggie() && s.ballAt()<=now && MaggieField.ball(p,s.blue()==2)) {
-                    set(p,s.useBall(now)); p.swing(InteractionHand.MAIN_HAND,SwingAnimation.DEFAULT,false);
+                    set(p,s.useBall(now));
+                    HeroModelPreference.recordAction(p, HeroModelPreference.ACTION_ULTIMATE, now);
+                    p.swing(InteractionHand.MAIN_HAND,SwingAnimation.DEFAULT,false);
                     HeroNetwork.tell(p,HeroNetwork.CAST_BALL,0);
                     HeroNetwork.tell(p,HeroNetwork.CAST_SUPER,HeroState.MAGGIE);
                 }
@@ -175,6 +202,7 @@ public final class Heroes {
     }
     public static float damageFactor(LivingEntity target,DamageSource source) {
         float factor=MaggieField.fortified(target)&&!source.is(DamageTypeTags.BYPASSES_RESISTANCE)?.85f:1f;
+        if (target instanceof ServerPlayer p && PathfinderAbilities.protectedByEnergizedZipline(p)) factor*=.5f;
         if (target instanceof ServerPlayer p && source.is(DamageTypeTags.IS_FIRE)) {
             var s=state(p); if (s.maggie()&&s.blue()==2) factor*=.5f;
         }

@@ -23,6 +23,7 @@ public final class DorsalDaggerMotion {
     // 0 standing spam; 1 reverse-grip spam_sprinting (also used while crouched).
     private static final NativeClip[] SPINS={NativeClip.load("dorsal_native_spin.bin"),
             NativeClip.load("dorsal_native_spin_sprint.bin")};
+    private static final NativeClip[] SPIN_ENTRIES=NativeClip.loadSet("spin_enter",2);
     private static final NativeClip SHEATHE=NativeClip.load("dorsal_native_sheathe.bin");
     private static final NativeClip IDLE=NativeClip.load("dorsal_native_idle.bin");
     private static final NativeClip CROUCH=NativeClip.load("dorsal_native_crouch.bin");
@@ -31,6 +32,21 @@ public final class DorsalDaggerMotion {
 
     public static float duration(Clip clip,int variant) {
         return clip==Clip.IDLE?0:nativeClip(clip,variant).length();
+    }
+
+    public static float spinEntryDuration(int variant) {
+        return SPIN_ENTRIES[Math.floorMod(variant,2)].length();
+    }
+
+    public static Sample spinEntry(int variant,float time) {
+        return SPIN_ENTRIES[Math.floorMod(variant,2)].at(Math.max(0,time));
+    }
+
+    public static Matrix4f[] spinEntrySkin(int variant,float time) {
+        SkinTransform[] value=SPIN_ENTRIES[Math.floorMod(variant,2)].skinAt(Math.max(0,time));
+        Matrix4f[] result=new Matrix4f[SKIN_BONES];
+        for(int i=0;i<result.length;i++)result[i]=value[i].matrix();
+        return result;
     }
 
     /** crouch/sprint are continuous state weights; native carry tracks include their motion. */

@@ -82,11 +82,11 @@ final class FoxBladeTextureFx {
             strength = .82f * (right ? 1f : .90f) * (1 - inspectBlend) + strength * inspectBlend;
         if (strength <= .01f) return;
         float inkStrength = switch (clip) {
-            case INSPECT -> .28f;
-            case SLASH_RIGHT, SLASH_LEFT, HEAVY, COMBO_FINISH -> .42f;
-            case DRAW, REDRAW -> .34f * smoothstep(.02f, .18f, phaseTime);
-            case SHEATHE -> .32f * (1f - smooth(time / FoxBladeMotion.duration(clip)));
-            default -> .32f;
+            case INSPECT -> .46f - .15f * inspectBlend;
+            case SLASH_RIGHT, SLASH_LEFT, HEAVY, COMBO_FINISH -> .56f * handWeight;
+            case DRAW, REDRAW -> .46f * smoothstep(.02f, .18f, phaseTime);
+            case SHEATHE -> .46f * (1f - smooth(time / FoxBladeMotion.duration(clip)));
+            default -> .46f;
         };
         final float lightStrength = strength;
         submit(stack, out, sheen, 1, (pose, vertices) ->
@@ -104,7 +104,7 @@ final class FoxBladeTextureFx {
             FoxBladeVfx.Sink target = materialSink(pose, vertices, clip, phaseTime);
             emitBlade(target, right, time, lightStrength);
             if (clip.equip()) emitEquipSweep(target, right, phaseTime, lightStrength);
-            float moteStrength = .10f + (inspectPulse(phaseTime) - .10f) * inspectBlend;
+            float moteStrength = .16f + (inspectPulse(phaseTime) - .16f) * inspectBlend;
             emitMotes(target, right, time, lightStrength * moteStrength);
         });
     }
@@ -112,7 +112,8 @@ final class FoxBladeTextureFx {
     static void trail(PoseStack stack, SubmitNodeCollector out, Clip clip, boolean right,
                       float time, FoxBladeVfx.Wrist history) {
         // Heavy is a single left-hand thrust; the later right-hand turn is a regrip.
-        if (clip == Clip.HEAVY && right) return;
+        if ((clip == Clip.HEAVY || clip == Clip.SLASH_LEFT) && right) return;
+        if ((clip == Clip.SLASH_RIGHT || clip == Clip.COMBO_FINISH) && !right) return;
         if (clip != Clip.SLASH_RIGHT && clip != Clip.SLASH_LEFT
                 && clip != Clip.HEAVY && clip != Clip.COMBO_FINISH && clip != Clip.INSPECT && !clip.equip()) return;
         float start = switch (clip) {
@@ -156,7 +157,7 @@ final class FoxBladeTextureFx {
     }
 
     private static FoxBladeVfx.Sink sink(PoseStack.Pose pose, VertexConsumer out) {
-        return (x, y, z, rgb, alpha, u, v) -> out.addVertex(pose, x, y, z).setUv(u, v)
+        return (x, y, z, u, v, rgb, alpha) -> out.addVertex(pose, x, y, z).setUv(u, v)
                 .setColor((rgb >>> 16) & 255, (rgb >>> 8) & 255, rgb & 255,
                         Math.round(255f * Math.clamp(alpha, 0f, 1f)));
     }
@@ -168,8 +169,8 @@ final class FoxBladeTextureFx {
         // 0..4.234 = inspect, 6..7.167 = equip, 0xffff = continuous idle.
         int clock = Math.clamp(Math.round((time + (clip.equip() ? 6 : 0)) * 8192), 0, 65534);
         int encoded = ((clock >>> 8) << 16) | (clock & 255);
-        return (x, y, z, rgb, alpha, u, v) ->
-                target.vertex(x, y, z, (rgb & 0xff00) | encoded, alpha, u, v);
+        return (x, y, z, u, v, rgb, alpha) ->
+                target.vertex(x, y, z, u, v, (rgb & 0xff00) | encoded, alpha);
     }
 
     private static float edgeStrength(Clip clip, float time, boolean litDraw) {
@@ -195,14 +196,25 @@ final class FoxBladeTextureFx {
     private static final float[] BLADE_HIGH = { .027f, .027f, .0292f, .0311f, .0358f,
             .0396f, .0438f, .047f, .0488f, .0502f, .0515f, .0528f, .054f };
 
+    // Follow the bevel, ridge and tapered point. Constant-depth plates separate in profile.
+    private static final float[] RIDGE_Z = { .0096f,.0093f,.0089f,.0086f,.0081f,.0075f,
+            .0068f,.0061f,.0055f,.0048f,.0041f,.0026f,0f };
+
+    private static Vector3f facePoint(int i, int side, float u) {
+        float height = BLADE_HIGH[i] - BLADE_LOW[i];
+        float z = RIDGE_Z[i] * (u == 0 ? .18f : u == 1 ? .76f : 1.06f) + .00045f;
+        return new Vector3f(BLADE_X[i], BLADE_LOW[i] + height * u, side * z);
+    }
+
     private static void emitFace(FoxBladeVfx.Sink sink, boolean right, float alpha) {
         for (int side = -1; side <= 1; side += 2) for (int i = 0; i < BLADE_X.length - 1; i++) {
             float v0 = (BLADE_X[i] - .205f) / .54f, v1 = (BLADE_X[i + 1] - .205f) / .54f;
-            quad(sink, new Vector3f(BLADE_X[i], BLADE_LOW[i], side * .020f),
-                    new Vector3f(BLADE_X[i], BLADE_HIGH[i], side * .020f),
-                    new Vector3f(BLADE_X[i + 1], BLADE_HIGH[i + 1], side * .020f),
-                    new Vector3f(BLADE_X[i + 1], BLADE_LOW[i + 1], side * .020f),
-                    alpha, alpha, 0, 1, v0, v1, right);
+            for (int j = 0; j < 2; j++) {
+                float u0 = j == 0 ? 0 : .48f, u1 = j == 0 ? .48f : 1;
+                quad(sink, facePoint(i, side, u0), facePoint(i, side, u1),
+                        facePoint(i + 1, side, u1), facePoint(i + 1, side, u0),
+                        alpha, alpha, u0, u1, v0, v1, right);
+            }
         }
     }
 
@@ -211,16 +223,16 @@ final class FoxBladeTextureFx {
             float t0 = (BLADE_X[i] - .205f) / .54f, t1 = (BLADE_X[i + 1] - .205f) / .54f;
             float fade0 = alpha * smoothstep(0, .05f, t0);
             float fade1 = alpha * (1 - smoothstep(.98f, 1f, t1));
-            quad(sink, new Vector3f(BLADE_X[i], BLADE_LOW[i] - .010f, side * .024f),
-                    new Vector3f(BLADE_X[i], BLADE_LOW[i] + .010f, side * .024f),
-                    new Vector3f(BLADE_X[i + 1], BLADE_LOW[i + 1] + .010f, side * .024f),
-                    new Vector3f(BLADE_X[i + 1], BLADE_LOW[i + 1] - .010f, side * .024f),
+            quad(sink, new Vector3f(BLADE_X[i], BLADE_LOW[i] - .021f, 0),
+                    new Vector3f(BLADE_X[i], BLADE_LOW[i] + .021f, side * RIDGE_Z[i] * .92f),
+                    new Vector3f(BLADE_X[i + 1], BLADE_LOW[i + 1] + .021f, side * RIDGE_Z[i + 1] * .92f),
+                    new Vector3f(BLADE_X[i + 1], BLADE_LOW[i + 1] - .021f, 0),
                     fade0, fade1, 0, 1, t0, t1, right);
         }
     }
 
     private static void emitInk(FoxBladeVfx.Sink sink, boolean right, float time, float alpha) {
-        final int segments = 32, across = 4;
+        final int segments = 24, across = 3;
         // Two bent skins replace the intersecting cards that exposed a straight triangular ridge.
         for (int side = -1; side <= 1; side += 2) {
             float coverage = alpha * .96f;
@@ -241,11 +253,11 @@ final class FoxBladeTextureFx {
     private static Vector3f inkPoint(float along, float across, int side, float time) {
         float x = .205f + .54f * along;
         float rim = bladeRim(x);
-        float radius = (across - .5f) * .25f * (1f - .28f * along);
+        float radius = (across - .46f) * .20f * (1f - .28f * along);
         float bend = Math.abs(across - .5f) * 2;
         float wave = (float) Math.sin(time * 5.8f - along * 8.3f + side * .7f);
         return new Vector3f(x - .020f * bend * bend + .006f * wave * bend,
-                rim + .006f + radius, side * (.023f + .027f * bend * bend)
+                rim + .002f + radius, side * (.006f + .019f * bend * bend)
                 + .006f * wave * bend);
     }
 
@@ -263,8 +275,9 @@ final class FoxBladeTextureFx {
         float curl = smoothstep(.20f, .92f, time);
         // The one-shot atlas owns extinction; a second exit fade erases its coloured wake.
         float fade = smoothstep(0, .08f, time);
-        for (int side = -1; side <= 1; side += 2) for (int i = 0; i < 28; i++) {
+        for (int i = 0; i < 28; i++) {
             float v0 = i / 28f, v1 = (i + 1f) / 28f;
+            int side = right ? 1 : -1;
             float a0 = alpha * fade * smoothstep(0, .06f, v0) * (1 - smoothstep(.93f, 1, v0));
             float a1 = alpha * fade * smoothstep(0, .06f, v1) * (1 - smoothstep(.93f, 1, v1));
             for (int j = 0; j < 6; j++) {
@@ -284,22 +297,23 @@ final class FoxBladeTextureFx {
         float flutter = .006f * (float) Math.sin(time * 7.3f - along * 8.0f)
                 + .003f * (float) Math.sin(time * 11.7f + along * 13.0f);
         float fold = (float) Math.sin(Math.PI * outward);
-        return new Vector3f(x - .095f * bend * curl + flutter * bend,
-                rim + .003f - .19f * outward * (1 - .28f * along) + flutter * bend,
-                side * (.022f + .042f * fold * curl) + flutter * bend * .6f);
+        return new Vector3f(x - .124f * outward * curl + flutter * bend,
+                rim + .005f - .164f * outward * (1 - .22f * along) + flutter * bend,
+                side * (.003f + .032f * fold * curl) + flutter * bend * .6f);
     }
 
     private static void emitMotes(FoxBladeVfx.Sink sink, boolean right, float time, float alpha) {
         for (int i = 0; i < 7; i++) {
             float age = (time * .71f + i * .391f) % 1f;
             float x = .23f + .46f * ((i * .618f) % 1) - age * .055f;
-            float y = .045f + age * (.07f + .016f * (i % 3));
+            float y = bladeRim(x) - age * (.074f + .019f * (i % 3));
             float radius = .0022f + .0007f * (i % 3);
             float fade = alpha * (float) Math.sin(Math.PI * age);
-            Vector3f a = new Vector3f(x - radius, y, .05f);
-            Vector3f b = new Vector3f(x, y + radius * 1.8f, .05f);
-            Vector3f c = new Vector3f(x + radius, y, .05f);
-            Vector3f d = new Vector3f(x, y - radius * 1.8f, .05f);
+            float z = (right ? 1 : -1) * (.003f + age * .024f);
+            Vector3f a = new Vector3f(x - radius, y, z);
+            Vector3f b = new Vector3f(x, y + radius * 1.8f, z);
+            Vector3f c = new Vector3f(x + radius, y, z);
+            Vector3f d = new Vector3f(x, y - radius * 1.8f, z);
             quad(sink, a, b, c, d, fade, fade, .35f, .65f, .35f, .65f, right);
         }
     }
@@ -312,10 +326,8 @@ final class FoxBladeTextureFx {
             float a = (BLADE_X[i] - .205f) / .54f, b = (BLADE_X[i + 1] - .205f) / .54f;
             float w0 = fade * (float) Math.exp(-Math.pow((a - front) / .11f, 2));
             float w1 = fade * (float) Math.exp(-Math.pow((b - front) / .11f, 2));
-            quad(sink, new Vector3f(BLADE_X[i], BLADE_LOW[i] - .014f, side * .026f),
-                    new Vector3f(BLADE_X[i], BLADE_HIGH[i], side * .026f),
-                    new Vector3f(BLADE_X[i + 1], BLADE_HIGH[i + 1], side * .026f),
-                    new Vector3f(BLADE_X[i + 1], BLADE_LOW[i + 1] - .014f, side * .026f),
+            quad(sink, facePoint(i, side, 0), facePoint(i, side, .48f),
+                    facePoint(i + 1, side, .48f), facePoint(i + 1, side, 0),
                     w0, w1, .44f, .56f, a, b, right);
         }
     }
@@ -373,6 +385,11 @@ final class FoxBladeTextureFx {
                 widthCaps[i] = .70f * radius / .735f;
             }
         }
+        // Ease into a tight reversal over distance, keeping the geometric curvature cap intact.
+        for (int i = 1; i <= TRAIL_SEGMENTS; i++)
+            widthCaps[i] = Math.min(widthCaps[i], widthCaps[i - 1] + .77f * (distances[i] - distances[i - 1]));
+        for (int i = TRAIL_SEGMENTS - 1; i >= 0; i--)
+            widthCaps[i] = Math.min(widthCaps[i], widthCaps[i + 1] + .77f * (distances[i + 1] - distances[i]));
         Vector3f inner = null, outer = null, previousNormal = null;
         for (int i = 0; i <= TRAIL_SEGMENTS; i++) {
             float t = distances[i] / travel;
@@ -389,7 +406,7 @@ final class FoxBladeTextureFx {
             float localTravel = distances[Math.min(TRAIL_SEGMENTS, i + 2)]
                     - distances[Math.max(0, i - 2)];
             float speed = smoothstep(0, travel / TRAIL_SEGMENTS * 2, localTravel);
-            float width = Math.max(.05f, -tip.z) * Math.min(.62f, travel * .64f) * speed
+            float width = Math.max(.05f, -tip.z) * Math.min(.49f, travel * .60f) * speed
                     * (float) Math.pow(Math.max(0, Math.sin(Math.PI * t)), .65)
                     * smoothstep(0, .12f, t) * (1 - smoothstep(.82f, 1f, t));
             // A wide inner edge can fold over itself in a tight turn and expose radial seams.
@@ -437,10 +454,10 @@ final class FoxBladeTextureFx {
                              float u0, float u1, float v0, float v1, boolean right, float offset) {
         int green = Math.round(255 * (1f - ((right ? 0 : .47f) + offset) / 6.4f));
         int phase = 0xff00ff | (green << 8);
-        sink.vertex(a.x, a.y, a.z, phase, alpha0, u0, v0);
-        sink.vertex(b.x, b.y, b.z, phase, alpha0, u1, v0);
-        sink.vertex(c.x, c.y, c.z, phase, alpha1, u1, v1);
-        sink.vertex(d.x, d.y, d.z, phase, alpha1, u0, v1);
+        sink.vertex(a.x, a.y, a.z, u0, v0, phase, alpha0);
+        sink.vertex(b.x, b.y, b.z, u1, v0, phase, alpha0);
+        sink.vertex(c.x, c.y, c.z, u1, v1, phase, alpha1);
+        sink.vertex(d.x, d.y, d.z, u0, v1, phase, alpha1);
     }
 
     private static float smoothstep(float edge0, float edge1, float value) {

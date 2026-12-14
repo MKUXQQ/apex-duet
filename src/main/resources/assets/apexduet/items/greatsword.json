@@ -1,0 +1,8 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "apexduet:item/greatsword",
+    "model": {"type": "apexduet:greatsword"}
+  },
+  "hand_animation_on_swap": false
+}

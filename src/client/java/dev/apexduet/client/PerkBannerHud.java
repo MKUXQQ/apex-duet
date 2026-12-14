@@ -19,7 +19,7 @@ final class PerkBannerHud {
     static void draw(GuiGraphicsExtractor g, Minecraft mc, int tier, int side) {
         if ((tier != 2 && tier != 3) || mc.player==null) return;
         Legend legend = Legend.current(Heroes.state(mc.player));
-        if (legend.perks.length==0) return;
+        if (legend==null || legend.perks.length==0) return;
         int row = tier - 2, choice = Integer.signum(side);
         float scale = Math.min(.42f * g.guiWidth() / WIDTH, .17f * g.guiHeight() / HEIGHT);
         var pose = g.pose();
